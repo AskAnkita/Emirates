@@ -1,0 +1,17 @@
+{
+  "sections": {
+    "ring_builder": {
+      "type": "ring-builder",
+      "settings": {
+        "heading": "Design your ring",
+        "subheading": "<p>Choose a setting, stone and metal and see your ring come to life in 3D.</p>",
+        "auto_rotate": true,
+        "viewer_background": "#f4f1ec",
+        "color_scheme": "scheme-1",
+        "padding_top": 40,
+        "padding_bottom": 60
+      }
+    }
+  },
+  "order": ["ring_builder"]
+}

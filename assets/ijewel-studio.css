@@ -1,0 +1,835 @@
+/*
+  iJewel 3D studio - the live configurator page (/pages/design-studio-builder).
+
+  One band: an optional heading, the configurator frame, and the lines and
+  links under it. The frame holds an iframe pointed at the embed URL from
+  iJewel, built by assets/ijewel-studio.js once the section is near the
+  viewport. Until it has loaded, the frame shows the poster and a loading
+  line, so the page is never an empty box.
+
+  Every value a merchant can move is a --ijw-* custom property written onto
+  the section element, with the value this file always had as its fallback,
+  so a setting left alone renders exactly as shipped. Square corners
+  throughout - this theme sets every radius to 0. Buttons come from
+  assets/eden-actions.css.
+*/
+
+.ijewel-studio {
+  --ijw-ink: #171714;
+  --ijw-muted: #69675f;
+  --ijw-line: rgba(23, 23, 20, 0.18);
+  --ijw-wash: #f4f2ef;
+  color: var(--ijw-ink);
+  background: var(--ijw-section-bg, transparent);
+  padding: var(--ijw-pad-top, clamp(28px, 4vw, 56px)) var(--ijw-pad-inline, clamp(20px, 4vw, 64px))
+    var(--ijw-pad-bottom, clamp(42px, 6vw, 92px));
+}
+
+.ijw-shell {
+  max-width: var(--ijw-shell-max, 1560px);
+  margin: 0 auto;
+}
+
+.ijewel-studio.ijewel-studio--wide .ijw-shell {
+  max-width: none;
+}
+
+/* "Fill the screen": the configurator is the whole page, not a band on it, so
+   the frame takes the viewport less whatever the sticky header group occupies,
+   and the section drops its padding, its gutters, the border and the wash.
+   svh rather than vh so a phone's collapsing browser chrome cannot push the
+   add-to-cart button below the fold; vh first as the fallback for anything
+   that does not know the unit. The mobile toolbar is fixed over the bottom of
+   the window, so its height comes off too or it sits on top of add-to-cart -
+   the variable is unset on desktop, where it resolves to 0px. The selectors are two classes deep so they
+   outrank the desktop frame heights further down the file whatever the order. */
+.ijewel-studio--fullscreen {
+  --ijw-toolbar: var(--toolbar-mobile-height, 0px);
+  --ijw-boost: 0px;
+  --ijw-fill: calc(100vh - var(--header-group-height, 0px) - var(--ijw-toolbar) + var(--ijw-boost));
+  --ijw-fill: calc(100svh - var(--header-group-height, 0px) - var(--ijw-toolbar) + var(--ijw-boost));
+  padding: 0;
+}
+
+/* The builder draws its own price and add-to-cart across the bottom of the
+   frame. The theme's phone toolbar is fixed over the same strip, so the page
+   ends up with two bars and two cart buttons stacked, and the builder loses
+   the toolbar's height from a window it is already short of - its option list
+   is around 1450px of content shown through whatever is left. On this page the
+   toolbar goes and the height comes back. The body padding that holds space
+   for the toolbar goes with it, or the frame would scroll by that much. */
+.ijewel-studio--fullscreen.ijewel-studio--notoolbar {
+  --ijw-toolbar: 0px;
+}
+
+body:has(.ijewel-studio--fullscreen.ijewel-studio--notoolbar) .toolbar-mobile {
+  display: none;
+}
+
+body:has(.ijewel-studio--fullscreen.ijewel-studio--notoolbar) {
+  padding-bottom: 0;
+}
+
+/* The same trade for the announcement bar. The builder's option list is the
+   part that is short of room, so on a phone the promo strip is worth about one
+   more row of choices - but whether that trade is worth making is the shop's
+   call, so it is a setting and it is off until someone ticks it. The group
+   height is measured on load, after this file has been parsed, so the frame
+   grows by exactly what the bar gave up. */
+body:has(.ijewel-studio--fullscreen.ijewel-studio--noannounce) #header-group > *:has(announcement-bar) {
+  display: none;
+}
+
+/* The same trade again, for the whole header group. The stage - the 3D ring
+   itself - is a fixed share of the frame's height (about a third of it on a
+   phone), so the only way to show the ring bigger is to hand the frame more
+   height, and below the announcement bar the header row is the last of it
+   that is free. With the group gone the frame is the whole window, and the
+   section's own brand cover stands in for the logo at the top of the frame.
+   Phones only: on a desktop the height is not what is short, and the nav is
+   worth more than the pixels. The group is hidden rather than the header
+   inside it, because the group holds a desktop header and a phone header and
+   this must take whichever one is showing. Its height is measured on load, so
+   a hidden group measures 0 and the frame grows by exactly that much. */
+@media screen and (max-width: 749px) {
+  /* Every child as well as the group: base.css gives the group
+     display: contents while the header is sticky, from a selector with two
+     ids in it, so a rule on the group alone loses the cascade and the rows
+     stay. Hiding the rows is what counts either way - the group is measured
+     by adding its children up, so emptied rows measure 0 and the frame takes
+     the height back. */
+  body:has(.ijewel-studio--fullscreen.ijewel-studio--noheader) #header-group,
+  body:has(.ijewel-studio--fullscreen.ijewel-studio--noheader) #header-group > * {
+    display: none;
+  }
+
+  /* Past the window: height the merchant adds on top of the fill, for a
+     builder whose option list still has nowhere to go. It pushes the foot of
+     the frame - the builder's own add-to-cart bar - below the fold, and a
+     touch over the frame scrolls the builder, not the page, so what is down
+     there is hard to reach. It is 0 unless someone decides otherwise. */
+  .ijewel-studio--fullscreen {
+    --ijw-boost: var(--ijw-boost-mobile, 0px);
+  }
+}
+
+.ijewel-studio--fullscreen .ijw-shell {
+  max-width: none;
+}
+
+.ijewel-studio--fullscreen .ijw-frame {
+  border: 0;
+  background: var(--ijw-frame-bg, transparent);
+  min-height: var(--ijw-fill);
+}
+
+.ijewel-studio--fullscreen .ijw-frame iframe {
+  min-height: calc(var(--ijw-fill) + var(--ijw-crop-y));
+  height: calc(var(--ijw-fill) + var(--ijw-crop-y));
+}
+
+.ijewel-studio h1,
+.ijewel-studio h2,
+.ijewel-studio h3 {
+  margin: 0;
+  color: var(--ijw-heading-color, var(--ijw-ink));
+  font-family: var(--font-heading--family);
+  font-weight: 400;
+}
+
+.ijw-head {
+  max-width: 760px;
+  margin: 0 auto clamp(20px, 3vw, 40px);
+  text-align: center;
+}
+
+.ijw-head--left {
+  margin-left: 0;
+  text-align: left;
+}
+
+.ijw-eyebrow {
+  margin: 0 0 14px;
+  color: var(--ijw-eyebrow-color, var(--ijw-muted));
+  font-size: var(--ijw-eyebrow-size, 1.05rem);
+  letter-spacing: 0.18em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.ijw-title {
+  font-size: var(--ijw-heading-size, clamp(2.6rem, 3.6vw, 4.4rem));
+  letter-spacing: 0.015em;
+  line-height: 1.12;
+}
+
+.ijw-title + .ijw-text {
+  margin-top: 14px;
+}
+
+.ijw-text {
+  color: var(--ijw-text-color, var(--ijw-muted));
+  font-size: var(--ijw-text-size, 1.55rem);
+  line-height: 1.75;
+}
+
+.ijw-text p {
+  margin: 0 0 1em;
+}
+
+.ijw-text p:last-child {
+  margin-bottom: 0;
+}
+
+/* ------------------------------------------------------------------ frame */
+
+/* min-height rather than height: a 3D canvas that cannot grow ends up
+   scrolling inside its own frame on a phone. */
+.ijw-frame {
+  position: relative;
+  overflow: hidden;
+  min-height: var(--ijw-frame-height-mobile, 560px);
+  border: 1px solid var(--ijw-frame-border, var(--ijw-line));
+  background: var(--ijw-frame-bg, var(--ijw-wash));
+}
+
+.ijw-frame > * {
+  max-width: 100%;
+}
+
+ijewel-studio {
+  display: block;
+  min-height: inherit;
+}
+
+/* The crop: the iframe is pulled left and up by whatever the section asks for
+   and made bigger by the same amount, so a strip of the builder's own chrome -
+   their logo down one side, their bar across the top - falls outside the frame
+   rather than being covered over. Cropping beats covering wherever the strip
+   holds buttons: a Sign in under a white panel is still a Sign in - unless the
+   panel takes the clicks itself, which is how the price patch below disarms
+   their Add to cart, because cropping the frame's foot on a desktop would cut
+   into the 3D stage as well. The crop is read into --ijw-crop-y on the iframe
+   itself so every height below can add it without naming the breakpoint
+   twice. */
+.ijw-frame iframe {
+  --ijw-crop-y: var(--ijw-crop-top-mobile, 0px);
+  display: block;
+  max-width: none;
+  width: calc(100% + var(--ijw-crop-left-mobile, 0px));
+  margin-left: calc(-1 * var(--ijw-crop-left-mobile, 0px));
+  margin-top: calc(-1 * var(--ijw-crop-y));
+  min-height: calc(var(--ijw-frame-height-mobile, 560px) + var(--ijw-crop-y));
+  height: calc(var(--ijw-frame-height-mobile, 560px) + var(--ijw-crop-y));
+  border: 0;
+}
+
+/* The poster sits under the configurator and is removed once it has loaded,
+   so a slow first paint of a 3D scene is never a blank grey rectangle. */
+.ijw-poster {
+  position: absolute;
+  box-sizing: border-box;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: clamp(28px, 5vw, 64px);
+  text-align: center;
+  pointer-events: none;
+}
+
+.ijw-poster__image {
+  position: absolute;
+  inset: 0;
+  opacity: 0.45;
+}
+
+.ijw-poster__image img,
+.ijw-poster__image svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ijw-poster__label {
+  position: relative;
+  margin: 0;
+  color: var(--ijw-note-color, var(--ijw-muted));
+  font-size: var(--ijw-note-size, 1.2rem);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* The card that stands in the frame when no iJewel link has been set: the
+   shop still takes custom work by enquiry, so this is a real route. */
+.ijw-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  min-height: inherit;
+  padding: clamp(36px, 6vw, 80px) clamp(20px, 4vw, 56px);
+  text-align: center;
+}
+
+.ijw-fallback h2 {
+  font-size: var(--ijw-heading-size, clamp(2rem, 2.6vw, 3rem));
+  line-height: 1.2;
+}
+
+.ijw-fallback .ijw-text {
+  max-width: 540px;
+}
+
+/* ------------------------------------------------------- under the frame */
+
+.ijw-notes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 26px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ijw-note {
+  position: relative;
+  color: var(--ijw-note-color, var(--ijw-muted));
+  font-size: var(--ijw-note-size, 1.2rem);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.ijw-note + .ijw-note::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -14px;
+  width: 3px;
+  height: 3px;
+  background: currentColor;
+  transform: translateY(-50%);
+}
+
+/* The button colour settings ride on the two variables eden-actions.css reads,
+   so a filled button and an outlined one stay a matching pair. */
+.ijw-actions {
+  --eden-action-ink: var(--ijw-button-bg, #171714);
+  --eden-action-on-ink: var(--ijw-button-ink, #ffffff);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 16px;
+  margin-top: clamp(20px, 3vw, 32px);
+}
+
+.ijw-aside {
+  margin: 16px 0 0;
+  color: var(--ijw-text-color, var(--ijw-muted));
+  font-size: 1.2rem;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+.ijw-aside a {
+  color: inherit;
+}
+
+/* The builder paints its own splash - its logo and a progress bar - while the
+   scene downloads, and that splash is inside the frame, out of reach. So the
+   poster stops being a faint placeholder and becomes an opaque cover: it holds
+   the stage for a beat after the frame reports it has loaded (the hold is a
+   setting; assets/ijewel-studio.js counts it), then fades out from under us.
+
+   The cover is the stage only, not the whole frame. The builder's own panel -
+   its heading, its price, its add-to-cart - is drawn and legible long before
+   the 3D scene is ready, and hiding it behind a white rectangle makes a page
+   that is merely loading look like a page that has lost its contents. So the
+   cover stops where the panel starts: beside it on desktop, above it on a
+   phone, and both edges are settings because that split belongs to the
+   builder, not to us. */
+.ijw-poster--cover {
+  inset: 0 auto auto 0;
+  width: var(--ijw-splash-stage-width-mobile, 100%);
+  height: var(--ijw-splash-stage-height-mobile, 44%);
+  background: var(--ijw-splash-bg, #ffffff);
+  opacity: 1;
+  transition: opacity 400ms ease;
+}
+
+.ijw-poster--cover[data-fading='true'] {
+  opacity: 0;
+}
+
+/* While the cover waits for the builder to be tapped, the frame behind it is
+   the builder's idle poster, which puts its logo somewhere else entirely - so
+   the patch over that logo has nothing to cover yet and would read as a stray
+   mark sitting on our own cover. It arrives with the scene. */
+.ijw-frame:has(ijewel-studio[data-wait-ready='true']:not([data-ready])) .ijw-brand {
+  opacity: 0;
+}
+
+/* The bar under the mark. Each load signal sets a new target and a long
+   ease-out toward it, so the bar keeps creeping between signals instead of
+   stalling - and never reaches the end until the cover actually lifts. */
+.ijw-poster__progress {
+  position: relative;
+  width: var(--ijw-splash-logo-width-mobile, 150px);
+  max-width: 80%;
+  height: 2px;
+  overflow: hidden;
+  background: var(--ijw-progress-track, #e6e6e6);
+}
+
+.ijw-poster__progress-bar {
+  position: absolute;
+  inset: 0;
+  background: var(--ijw-progress-color, #1a1a1a);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+/* The round buffer on the loading cover: two pairs of rounded arcs, a deep
+   green pair outside and a lighter green pair inside, turning in opposite
+   directions. */
+.ijw-poster__spinner {
+  position: relative;
+  width: 64px;
+  height: 64px;
+}
+
+.ijw-poster__spinner svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ijw-poster__spinner circle {
+  fill: none;
+  stroke-linecap: round;
+  transform-origin: 50px 50px;
+}
+
+.ijw-spinner__outer {
+  stroke: var(--ijw-spinner-outer, #1d3a2a);
+  stroke-width: 8;
+  stroke-dasharray: 22 28;
+  animation: ijw-spin 1.4s linear infinite;
+}
+
+.ijw-spinner__inner {
+  stroke: var(--ijw-spinner-inner, #8fb79c);
+  stroke-width: 8;
+  stroke-dasharray: 20 30;
+  stroke-dashoffset: -25;
+  animation: ijw-spin-back 1.4s linear infinite;
+}
+
+@keyframes ijw-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes ijw-spin-back {
+  to { transform: rotate(-360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ijw-spinner__outer,
+  .ijw-spinner__inner { animation-duration: 4s; }
+}
+
+.ijw-poster__mark {
+  display: block;
+  width: var(--ijw-splash-logo-width-mobile, 150px);
+  max-width: 100%;
+  height: auto;
+}
+
+/* ------------------------------------------------------- the brand patch */
+
+/* The builder in the frame is the vendor's page on the vendor's domain, so its
+   logo cannot be restyled from here - a cross-origin frame takes none of our
+   CSS. The patch is the honest way round it: a panel over the frame's top-left
+   corner, painted in the builder's own background colour, carrying our mark.
+   It sits above the frame and keeps its clicks, so the vendor's logo
+   underneath cannot be followed. Mobile values first, desktop in the query
+   below, because where a builder puts its logo moves with the width. */
+.ijw-brand {
+  position: absolute;
+  top: var(--ijw-brand-top-mobile, 0px);
+  left: var(--ijw-brand-left-mobile, 0px);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: var(--ijw-brand-justify, flex-start);
+  box-sizing: border-box;
+  width: var(--ijw-brand-width-mobile, 120px);
+  height: var(--ijw-brand-height-mobile, 56px);
+  max-width: 100%;
+  padding: 0 var(--ijw-brand-pad-mobile, 14px);
+  background: transparent;
+}
+
+/* The fill is a layer of its own, not the panel's own background, so our mark
+   can sit on nothing at all - the way it does in the footer - while the paint
+   underneath stays only as big as the vendor's logo. Clear the panel colour in
+   the editor and the fill is dropped entirely: the mark floats, and the
+   builder's own logo is then visible behind it. Only the edge of the fill ever
+   shows, as a straight line through the ring, so the right and bottom edges
+   fade out; 0px feather brings the hard rectangle back. */
+.ijw-brand::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ijw-brand-bg, #ffffff);
+  --ijw-brand-fade: var(--ijw-brand-feather-mobile, 0px);
+  -webkit-mask-image:
+    linear-gradient(to right, #000 calc(100% - var(--ijw-brand-fade)), transparent),
+    linear-gradient(to bottom, #000 calc(100% - var(--ijw-brand-fade)), transparent);
+  mask-image:
+    linear-gradient(to right, #000 calc(100% - var(--ijw-brand-fade)), transparent),
+    linear-gradient(to bottom, #000 calc(100% - var(--ijw-brand-fade)), transparent);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+.ijw-brand--bare::before {
+  content: none;
+}
+
+.ijw-brand--bare-mobile::before {
+  content: none;
+}
+
+/* Bare, the mark has to clear the vendor's own logo in the frame's top-left,
+   so it moves to the bottom corner. The offset setting is then read from the
+   bottom edge up. */
+.ijw-brand--bottom {
+  top: auto;
+  bottom: var(--ijw-brand-top-mobile, 0px);
+}
+
+.ijw-brand--desktop {
+  display: none;
+}
+
+.ijw-brand__image {
+  position: relative;
+  display: block;
+  width: var(--ijw-brand-logo-width-mobile, 40px);
+  max-width: 100%;
+  height: auto;
+}
+
+.ijw-brand__text {
+  position: relative;
+  color: var(--ijw-brand-ink, var(--ijw-ink));
+  font-family: var(--font-heading--family);
+  font-size: var(--ijw-brand-text-size, 1.9rem);
+  letter-spacing: 0.22em;
+  line-height: 1.1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ------------------------------------------------------- the price patch */
+
+/* The builder costs the ring from its own rate card and prints the figure at
+   the foot of its option rail. Those rates are not the shop's, so the number
+   is not one we will quote - and it cannot be switched off from here any more
+   than their logo can be restyled. So it is covered the way the logo is: a
+   panel in the rail's own colour over the price line, carrying the line we do
+   stand behind. It keeps its clicks, so the price breakdown underneath cannot
+   be opened - and with "Cover the builder's Add to cart too" on, which is how
+   it ships, the panel is grown down over their button as well, so the press
+   lands on the panel and never reaches it. Nothing in the frame sells a ring
+   while the prices in it are the vendor's own; the panel's own two buttons -
+   save the design, ask us what it costs - are what is pressed instead. Mobile
+   values first, desktop in the query below, because a rail of a different
+   width puts its price somewhere else. */
+.ijw-price {
+  position: absolute;
+  right: var(--ijw-price-right-mobile, 0px);
+  bottom: var(--ijw-price-bottom-mobile, 0px);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: var(--ijw-price-valign, center);
+  align-items: var(--ijw-price-justify, flex-start);
+  gap: var(--ijw-price-gap, 2px);
+  box-sizing: border-box;
+  width: var(--ijw-price-width-mobile, 200px);
+  /* The height is what the panel COVERS - their price line, and with the cart
+     reach their button too - so it is a floor, not a ceiling. Two buttons in a
+     narrow panel need more than the cover does, and a fixed height would spill
+     them over the edge of their own background. Growing upwards from a panel
+     anchored at the foot keeps everything it was covering covered. */
+  min-height: var(--ijw-price-height-mobile, 44px);
+  max-width: 100%;
+  padding: var(--ijw-price-pad-y-mobile, 0px) var(--ijw-price-pad-mobile, 0px);
+  background: transparent;
+  text-align: var(--ijw-price-align, left);
+}
+
+/* With a call to action on it the panel is a small block of its own - a line
+   and a button - so the lines need air between them rather than the 2px that
+   set a price above its footnote. */
+.ijw-price--cta {
+  --ijw-price-gap: 10px;
+}
+
+/* The hairline that makes the panel the foot of their rail instead of a patch
+   laid over it. On the panel's own leading edge, above the padding, so it
+   reads as the divider their card would have drawn there itself. */
+.ijw-price__rule {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--ijw-price-rule, rgba(23, 23, 20, 0.12));
+}
+
+.ijw-price--top .ijw-price__rule {
+  top: auto;
+  bottom: 0;
+}
+
+.ijw-price__label {
+  position: relative;
+  color: var(--ijw-price-note-ink, var(--ijw-muted));
+  font-size: var(--ijw-price-label-size, 1.1rem);
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+/* The two buttons where iJewel's Add to cart is. They share the panel's width
+   in one row - save the design, ask us what it costs - and take their colours
+   from eden-actions, never their own hover. */
+.ijw-price__actions {
+  position: relative;
+  display: flex;
+  align-self: stretch;
+  gap: var(--ijw-price-button-gap, 10px);
+  margin-top: 2px;
+}
+
+.ijw-price__cta {
+  position: relative;
+  flex: 1 1 0;
+  justify-content: center;
+  min-width: 0;
+  text-align: center;
+}
+
+/* eden-action's own padding is written for a button standing on a page, and
+   two of them inside a panel the width of the builder's rail have nothing like
+   that room. The label is what has to survive, so the air around it is what
+   gives - the type stays the shop's. */
+.ijw-price--duo .ijw-price__cta {
+  padding-right: var(--ijw-price-button-pad, 1.2rem);
+  padding-left: var(--ijw-price-button-pad, 1.2rem);
+}
+
+/* On a phone the panel is the width of the builder's own rail and there is no
+   air left to take, so the last of the room comes out of the type. A notch,
+   not a shrink: the buttons still read as the shop's. */
+@media screen and (max-width: 749px) {
+  .ijw-price--duo {
+    --eden-action-font-size: 1.1rem;
+    --ijw-price-button-gap: 8px;
+    --ijw-price-button-pad: 0.8rem;
+  }
+}
+
+/* Read from the opposite edge instead, for a builder that draws its price in
+   another corner. The offset settings do not change meaning - they are always
+   measured from the corner the section names. */
+.ijw-price--left {
+  right: auto;
+  left: var(--ijw-price-right-mobile, 0px);
+}
+
+.ijw-price--top {
+  top: var(--ijw-price-bottom-mobile, 0px);
+  bottom: auto;
+}
+
+/* The fill is a layer of its own, as on the brand patch: clear the colour in
+   the editor and our line floats on the builder's own panel, with its figure
+   still showing behind it. The leading edges - left and top, the two that face
+   into the rail - are the ones that feather; 0px keeps the hard rectangle,
+   which is what a panel sitting inside a white rail wants. */
+.ijw-price::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ijw-price-bg, #ffffff);
+  --ijw-price-fade: var(--ijw-price-feather-mobile, 0px);
+  -webkit-mask-image:
+    linear-gradient(to left, #000 calc(100% - var(--ijw-price-fade)), transparent),
+    linear-gradient(to top, #000 calc(100% - var(--ijw-price-fade)), transparent);
+  mask-image:
+    linear-gradient(to left, #000 calc(100% - var(--ijw-price-fade)), transparent),
+    linear-gradient(to top, #000 calc(100% - var(--ijw-price-fade)), transparent);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+.ijw-price--bare::before {
+  content: none;
+}
+
+/* The patch waits for the builder's own panel. Until the shopper taps the
+   vendor's play button the frame is a poster and a full-bleed render with no
+   price anywhere on it, and a line about prices floating over a photograph
+   reads as a broken page - which is what our own loading cover going first
+   left behind. The builder says when it is up: assets/ijewel-studio.js marks
+   the element live on the first word from its bridge, and until that word,
+   and for as long as our cover is still over it, the patch is not there.
+   Opacity rather than display, so it fades in with the panel it belongs to;
+   pointer-events with it, or an invisible patch would still be swallowing
+   clicks over the render. */
+.ijw-price {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 400ms ease;
+}
+
+.ijw-frame:has(ijewel-studio[data-live]):not(:has(.ijw-poster)) .ijw-price {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.ijw-price--desktop {
+  display: none;
+}
+
+.ijw-price__text {
+  position: relative;
+  color: var(--ijw-price-ink, var(--ijw-ink));
+  font-size: var(--ijw-price-text-size, 1.8rem);
+  line-height: 1.2;
+}
+
+a.ijw-price__text {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+
+a.ijw-price__text:hover {
+  text-decoration-color: var(--ijw-price-ink, var(--ijw-ink));
+  text-underline-offset: 2px;
+}
+
+.ijw-price__note {
+  position: relative;
+  color: var(--ijw-price-note-ink, var(--ijw-muted));
+  font-size: var(--ijw-price-note-size, 1.3rem);
+  line-height: 1.3;
+}
+
+@media screen and (min-width: 750px) {
+  .ijw-frame {
+    min-height: var(--ijw-frame-height, 760px);
+  }
+
+  .ijw-frame iframe {
+    --ijw-crop-y: var(--ijw-crop-top, 0px);
+    width: calc(100% + var(--ijw-crop-left, 0px));
+    margin-left: calc(-1 * var(--ijw-crop-left, 0px));
+    min-height: calc(var(--ijw-frame-height, 760px) + var(--ijw-crop-y));
+    height: calc(var(--ijw-frame-height, 760px) + var(--ijw-crop-y));
+  }
+}
+
+@media screen and (min-width: 750px) {
+  .ijw-brand {
+    top: var(--ijw-brand-top, 0px);
+    padding: 0 var(--ijw-brand-pad, 32px);
+    left: var(--ijw-brand-left, 0px);
+    width: var(--ijw-brand-width, 300px);
+    height: var(--ijw-brand-height, 132px);
+  }
+
+  .ijw-brand--bottom {
+    top: auto;
+    bottom: var(--ijw-brand-top, 0px);
+  }
+
+  .ijw-brand::before {
+    --ijw-brand-fade: var(--ijw-brand-feather, 0px);
+  }
+
+  .ijw-brand--bare-mobile::before {
+    content: '';
+  }
+
+  .ijw-brand--bare-desktop::before {
+    content: none;
+  }
+
+  .ijw-brand--desktop {
+    display: flex;
+  }
+
+  .ijw-brand__image {
+    width: var(--ijw-brand-logo-width, 150px);
+  }
+
+  .ijw-price {
+    right: var(--ijw-price-right, 0px);
+    bottom: var(--ijw-price-bottom, 0px);
+    width: var(--ijw-price-width, 450px);
+    min-height: var(--ijw-price-height, 56px);
+    padding: var(--ijw-price-pad-y, 0px) var(--ijw-price-pad, 0px);
+  }
+
+  .ijw-price--left {
+    right: auto;
+    left: var(--ijw-price-right, 0px);
+  }
+
+  .ijw-price--top {
+    top: var(--ijw-price-bottom, 0px);
+    bottom: auto;
+  }
+
+  .ijw-price::before {
+    --ijw-price-fade: var(--ijw-price-feather, 0px);
+  }
+
+  .ijw-price--desktop {
+    display: flex;
+  }
+
+  .ijw-poster--cover {
+    width: var(--ijw-splash-stage-width, 66%);
+    height: var(--ijw-splash-stage-height, 100%);
+  }
+
+  .ijw-poster__mark {
+    width: var(--ijw-splash-logo-width, 240px);
+  }
+
+  .ijw-poster__progress {
+    width: var(--ijw-splash-logo-width, 240px);
+  }
+}
+
+/* The guided document owns its mobile layout, its branding and its price line -
+   it is our document, so the price is replaced at its source rather than
+   covered over, and a panel on top of it would only hide the real line. */
+@media screen and (max-width: 749px) {
+  .ijw-frame:has(ijewel-studio[data-guided]) .ijw-brand,
+  .ijw-frame:has(ijewel-studio[data-guided]) .ijw-price { display: none; }
+  .ijw-frame ijewel-studio[data-guided] iframe { width: 100%; margin-left: 0; margin-top: 0; --ijw-crop-y: 0px; }
+}

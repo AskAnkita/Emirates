@@ -1,0 +1,114 @@
+/*
+  Buttons and links for the iJewel 3D studio (sections/ijewel-studio.liquid,
+  assets/ijewel-design.js). Shared action-button styles,
+  cut down to the .eden-action / .eden-link classes only, so nothing else in
+  this theme's buttons is restyled.
+*/
+.ijewel-studio {
+  --eden-action-ink: #171714;
+  --eden-action-on-ink: #ffffff;
+  --eden-action-rule: rgba(23, 23, 20, 0.22);
+  --eden-action-font-size: 1.25rem;
+  --eden-action-tracking: 0.12em;
+  --eden-action-line-height: 1.2;
+  --eden-action-border-width: 1px;
+  --eden-action-padding-block: 1.2rem;
+  --eden-action-padding-inline: 3.2rem;
+  --eden-action-padding-inline-mobile: 1.6rem;
+  --cta-fade-speed: 0.2s;
+  --cta-fade-easing: cubic-bezier(0.33, 0, 0.67, 1);
+}
+
+.ijewel-studio .eden-action,
+.ijewel-studio .eden-link {
+  font-family: var(--font-body--family, inherit);
+  font-size: var(--eden-action-font-size);
+  font-weight: 500;
+  letter-spacing: var(--eden-action-tracking);
+  line-height: var(--eden-action-line-height);
+  text-decoration: none;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.ijewel-studio .eden-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4rem;
+  min-height: 48px;
+  margin: 0;
+  border: var(--eden-action-border-width) solid var(--cta-edge, transparent);
+  border-radius: 0;
+  padding: var(--eden-action-padding-block) var(--eden-action-padding-inline-mobile);
+  background: var(--cta-fill, transparent);
+  color: var(--cta-ink, inherit);
+  white-space: nowrap;
+  box-shadow: none;
+  transition: background-color var(--cta-fade-speed) var(--cta-fade-easing),
+    color var(--cta-fade-speed) var(--cta-fade-easing),
+    border-color var(--cta-fade-speed) var(--cta-fade-easing);
+}
+
+@media screen and (min-width: 750px) {
+  .ijewel-studio .eden-action {
+    min-height: 50px;
+    padding: var(--eden-action-padding-block) var(--eden-action-padding-inline);
+  }
+}
+
+.ijewel-studio .eden-action--solid {
+  --cta-fill: var(--eden-action-ink);
+  --cta-ink: var(--eden-action-on-ink);
+  --cta-edge: var(--eden-action-ink);
+  --cta-fill-hover: var(--eden-action-on-ink);
+  --cta-ink-hover: var(--eden-action-ink);
+}
+
+.ijewel-studio .eden-action--outline {
+  --cta-fill: transparent;
+  --cta-ink: var(--eden-action-ink);
+  --cta-edge: var(--eden-action-ink);
+  --cta-fill-hover: var(--eden-action-ink);
+  --cta-ink-hover: var(--eden-action-on-ink);
+}
+
+@media (hover: hover) {
+  .ijewel-studio .eden-action:hover:not([disabled]) {
+    background: var(--cta-fill-hover);
+    color: var(--cta-ink-hover);
+  }
+}
+
+.ijewel-studio .eden-action[disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.ijewel-studio .eden-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--eden-action-rule);
+  color: var(--eden-action-ink);
+  transition: border-color var(--cta-fade-speed) var(--cta-fade-easing);
+}
+
+.ijewel-studio .eden-link:hover,
+.ijewel-studio .eden-link:focus-visible {
+  border-bottom-color: currentcolor;
+}
+
+.ijewel-studio .eden-action:focus-visible,
+.ijewel-studio .eden-link:focus-visible {
+  outline: 2px solid currentcolor;
+  outline-offset: 0.2em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ijewel-studio .eden-action,
+  .ijewel-studio .eden-link {
+    transition: none;
+  }
+}

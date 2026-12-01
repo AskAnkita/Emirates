@@ -1,0 +1,396 @@
+{%- comment -%}
+  3D Ring Builder
+  A real-time three.js ring configurator: setting style, stone shape/type/carat, metal, band profile,
+  band width, pavé, ring size and engraving. The design is added to the cart as line item properties
+  on the linked product (the variant whose options best match the chosen metal/shape/etc.).
+  Rendering code lives in assets/ring-builder.js; three.js is loaded from a CDN only when the viewer
+  scrolls into view.
+{%- endcomment -%}
+
+{{ 'ring-builder.css' | asset_url | stylesheet_tag }}
+
+{%- liquid
+  assign rb_product = section.settings.product
+  assign sid = section.id
+-%}
+
+<div
+  class="ring-builder-section color-{{ section.settings.color_scheme }}"
+  style="--rb-pt: {{ section.settings.padding_top }}px; --rb-pb: {{ section.settings.padding_bottom }}px; --rb-viewer-bg: {{ section.settings.viewer_background }};"
+>
+  <ring-builder
+    class="ring-builder page-width"
+    data-section-id="{{ sid }}"
+    data-three-url="{{ section.settings.three_url | default: 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js' }}"
+    data-base-price="{{ section.settings.base_price | default: 450 }}"
+    data-carat-price="{{ section.settings.carat_price | default: 3200 }}"
+    data-halo-price="{{ section.settings.halo_price | default: 350 }}"
+    data-pave-price="{{ section.settings.pave_price | default: 300 }}"
+    data-currency="{{ cart.currency.iso_code | default: shop.currency }}"
+    data-auto-rotate="{{ section.settings.auto_rotate }}"
+  >
+    {%- if section.settings.heading != blank or section.settings.subheading != blank -%}
+      <div class="ring-builder__header">
+        {%- if section.settings.heading != blank -%}
+          <h2 class="ring-builder__title h2">{{ section.settings.heading }}</h2>
+        {%- endif -%}
+        {%- if section.settings.subheading != blank -%}
+          <div class="ring-builder__subtitle rte">{{ section.settings.subheading }}</div>
+        {%- endif -%}
+      </div>
+    {%- endif -%}
+
+    <div class="ring-builder__layout">
+      <div class="ring-builder__stage">
+        <div class="ring-builder__viewer" data-viewer>
+          <canvas class="ring-builder__canvas" data-canvas aria-label="Interactive 3D preview of your ring. Drag to rotate, scroll or pinch to zoom."></canvas>
+          <div class="ring-builder__loading" data-loading>
+            <span class="ring-builder__spinner" aria-hidden="true"></span>
+            <span>Loading 3D preview…</span>
+          </div>
+          <div class="ring-builder__error" data-error hidden>
+            3D preview isn't available on this device. You can still design and order your ring.
+          </div>
+          <div class="ring-builder__toolbar">
+            <button type="button" class="ring-builder__tool" data-action="rotate" aria-pressed="{{ section.settings.auto_rotate }}" title="Auto-rotate">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4"/></svg>
+              <span class="visually-hidden">Auto-rotate</span>
+            </button>
+            <button type="button" class="ring-builder__tool" data-action="view-top" title="Top view">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg>
+              <span class="visually-hidden">Top view</span>
+            </button>
+            <button type="button" class="ring-builder__tool" data-action="view-side" title="Side view">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><ellipse cx="12" cy="14" rx="8" ry="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 9l3-4 3 4-3 2z" fill="currentColor"/></svg>
+              <span class="visually-hidden">Side view</span>
+            </button>
+            <button type="button" class="ring-builder__tool" data-action="snapshot" title="Save image">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+              <span class="visually-hidden">Save image</span>
+            </button>
+          </div>
+          <p class="ring-builder__hint">Drag to rotate · Scroll to zoom</p>
+        </div>
+      </div>
+
+      <form class="ring-builder__panel" data-form novalidate>
+        {%- comment -%} 1. Setting style {%- endcomment -%}
+        <fieldset class="rb-step">
+          <legend class="rb-step__label"><span class="rb-step__num">1</span> Setting <output class="rb-step__value" data-label-for="style"></output></legend>
+          <div class="rb-options rb-options--cards">
+            {%- liquid
+              assign styles = 'solitaire:Solitaire,halo:Halo,three-stone:Three Stone' | split: ','
+            -%}
+            {%- for item in styles -%}
+              {%- assign parts = item | split: ':' -%}
+              <label class="rb-card">
+                <input type="radio" name="style" value="{{ parts[0] }}" data-label="{{ parts[1] }}" {% if forloop.first %}checked{% endif %}>
+                <span class="rb-card__inner">
+                  {%- case parts[0] -%}
+                    {%- when 'solitaire' -%}
+                      <svg viewBox="0 0 48 32" aria-hidden="true"><ellipse cx="24" cy="22" rx="18" ry="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M18 12l6-7 6 7-6 5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                    {%- when 'halo' -%}
+                      <svg viewBox="0 0 48 32" aria-hidden="true"><ellipse cx="24" cy="22" rx="18" ry="6" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="24" cy="11" r="8" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 1.6"/><path d="M20 11l4-4.5 4 4.5-4 3.5z" fill="currentColor"/></svg>
+                    {%- else -%}
+                      <svg viewBox="0 0 48 32" aria-hidden="true"><ellipse cx="24" cy="22" rx="18" ry="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M19 12l5-6 5 6-5 4z M9 15l3-4 3 4-3 2.5z M33 15l3-4 3 4-3 2.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+                  {%- endcase -%}
+                  <span>{{ parts[1] }}</span>
+                </span>
+              </label>
+            {%- endfor -%}
+          </div>
+        </fieldset>
+
+        {%- comment -%} 2. Stone shape {%- endcomment -%}
+        <fieldset class="rb-step">
+          <legend class="rb-step__label"><span class="rb-step__num">2</span> Shape <output class="rb-step__value" data-label-for="shape"></output></legend>
+          <div class="rb-options rb-options--shapes">
+            {%- assign shapes = 'round:Round,oval:Oval,princess:Princess,cushion:Cushion,emerald:Emerald' | split: ',' -%}
+            {%- for item in shapes -%}
+              {%- assign parts = item | split: ':' -%}
+              <label class="rb-chip rb-chip--icon" title="{{ parts[1] }}">
+                <input type="radio" name="shape" value="{{ parts[0] }}" data-label="{{ parts[1] }}" {% if forloop.first %}checked{% endif %}>
+                <span class="rb-chip__inner">
+                  {%- case parts[0] -%}
+                    {%- when 'round' -%}
+                      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="16" cy="16" r="5.5" fill="none" stroke="currentColor" stroke-width="1"/><path d="M16 5v5.5M16 21.5V27M5 16h5.5M21.5 16H27M8.2 8.2l3.9 3.9M19.9 19.9l3.9 3.9M23.8 8.2l-3.9 3.9M12.1 19.9l-3.9 3.9" stroke="currentColor" stroke-width="0.8"/></svg>
+                    {%- when 'oval' -%}
+                      <svg viewBox="0 0 32 32" aria-hidden="true"><ellipse cx="16" cy="16" rx="8.5" ry="12" fill="none" stroke="currentColor" stroke-width="1.4"/><ellipse cx="16" cy="16" rx="4" ry="6" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+                    {%- when 'princess' -%}
+                      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5.5" y="5.5" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 5.5l21 21M26.5 5.5l-21 21" stroke="currentColor" stroke-width="0.8"/><rect x="11" y="11" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+                    {%- when 'cushion' -%}
+                      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5.5" y="5.5" width="21" height="21" rx="6" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="11" y="11" width="10" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+                    {%- else -%}
+                      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 4h10l4 4v16l-4 4H11l-4-4V8z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M13 9h6l2 2v10l-2 2h-6l-2-2V11z" fill="none" stroke="currentColor" stroke-width="1"/></svg>
+                  {%- endcase -%}
+                  <span class="rb-chip__text">{{ parts[1] }}</span>
+                </span>
+              </label>
+            {%- endfor -%}
+          </div>
+        </fieldset>
+
+        {%- comment -%} 3. Stone {%- endcomment -%}
+        <fieldset class="rb-step">
+          <legend class="rb-step__label"><span class="rb-step__num">3</span> Stone <output class="rb-step__value" data-label-for="stone"></output></legend>
+          <div class="rb-options">
+            {%- comment -%} value:Label:hex color:price factor {%- endcomment -%}
+            {%- assign stones = 'diamond:Natural Diamond:#ffffff:1,lab-diamond:Lab Diamond:#ffffff:0.35,moissanite:Moissanite:#fbfdff:0.12,sapphire:Blue Sapphire:#1f4fd1:0.55,pink-sapphire:Pink Sapphire:#f07aa8:0.5,ruby:Ruby:#c0142f:0.7,emerald:Emerald:#109a58:0.6' | split: ',' -%}
+            {%- for item in stones -%}
+              {%- assign parts = item | split: ':' -%}
+              <label class="rb-chip rb-chip--stone" title="{{ parts[1] }}">
+                <input type="radio" name="stone" value="{{ parts[0] }}" data-label="{{ parts[1] }}" data-color="{{ parts[2] }}" data-price-factor="{{ parts[3] }}" {% if forloop.first %}checked{% endif %}>
+                <span class="rb-chip__inner">
+                  <span class="rb-gem-dot" style="--gem: {{ parts[2] }};" aria-hidden="true"></span>
+                  <span class="rb-chip__text">{{ parts[1] }}</span>
+                </span>
+              </label>
+            {%- endfor -%}
+          </div>
+        </fieldset>
+
+        {%- comment -%} 4. Carat {%- endcomment -%}
+        <div class="rb-step">
+          <label class="rb-step__label" for="RingCarat-{{ sid }}"><span class="rb-step__num">4</span> Carat <output class="rb-step__value" data-label-for="carat"></output></label>
+          <input class="rb-range" type="range" id="RingCarat-{{ sid }}" name="carat" min="0.5" max="3" step="0.05" value="1">
+          <div class="rb-range__scale" aria-hidden="true"><span>0.50 ct</span><span>1.75 ct</span><span>3.00 ct</span></div>
+        </div>
+
+        {%- comment -%} 5. Metal — uses the same swatch images as the collection metal filter {%- endcomment -%}
+        <fieldset class="rb-step">
+          <legend class="rb-step__label"><span class="rb-step__num">5</span> Metal <output class="rb-step__value" data-label-for="metal"></output></legend>
+          <div class="rb-options rb-options--swatches">
+            {%- comment -%} value:Label:swatch asset:hex:roughness:price factor {%- endcomment -%}
+            {%- assign metals = '14k-yellow-gold:14K Yellow Gold:swatch-14k-yellow-gold.webp:#e3bb6c:0.16:1,18k-yellow-gold:18K Yellow Gold:swatch-18k-yellow-gold.webp:#ecc161:0.14:1.3,14k-white-gold:14K White Gold:swatch-14k-white-gold.webp:#d8d8d4:0.14:1,18k-white-gold:18K White Gold:swatch-18k-white-gold.webp:#e2e2df:0.12:1.3,14k-rose-gold:14K Rose Gold:swatch-14k-rose-gold.webp:#e6a68b:0.16:1,18k-rose-gold:18K Rose Gold:swatch-18k-rose-gold.webp:#e9a284:0.14:1.3,platinum:Platinum:swatch-platinum.svg:#d4d5d8:0.1:1.6,925-sterling-silver:925 Sterling Silver:swatch-925-sterling-silver.webp:#e9e9ea:0.18:0.35' | split: ',' -%}
+            {%- for item in metals -%}
+              {%- assign parts = item | split: ':' -%}
+              <label class="rb-swatch" title="{{ parts[1] }}">
+                <input type="radio" name="metal" value="{{ parts[0] }}" data-label="{{ parts[1] }}" data-color="{{ parts[3] }}" data-roughness="{{ parts[4] }}" data-price-factor="{{ parts[5] }}" {% if forloop.first %}checked{% endif %}>
+                <span class="rb-swatch__img" style="background-color: {{ parts[3] }}; background-image: url('{{ parts[2] | asset_url }}');" aria-hidden="true"></span>
+                <span class="visually-hidden">{{ parts[1] }}</span>
+              </label>
+            {%- endfor -%}
+          </div>
+        </fieldset>
+
+        {%- comment -%} 6. Band {%- endcomment -%}
+        <fieldset class="rb-step">
+          <legend class="rb-step__label"><span class="rb-step__num">6</span> Band <output class="rb-step__value" data-label-for="profile"></output></legend>
+          <div class="rb-options">
+            {%- assign profiles = 'dome:Classic Dome,comfort:Comfort Fit,flat:Flat Edge,knife:Knife Edge' | split: ',' -%}
+            {%- for item in profiles -%}
+              {%- assign parts = item | split: ':' -%}
+              <label class="rb-chip">
+                <input type="radio" name="profile" value="{{ parts[0] }}" data-label="{{ parts[1] }}" {% if forloop.first %}checked{% endif %}>
+                <span class="rb-chip__inner"><span class="rb-chip__text">{{ parts[1] }}</span></span>
+              </label>
+            {%- endfor -%}
+          </div>
+          <label class="rb-sub-label" for="RingWidth-{{ sid }}">Band width <output data-label-for="width"></output></label>
+          <input class="rb-range" type="range" id="RingWidth-{{ sid }}" name="width" min="1.6" max="3.2" step="0.1" value="2.2">
+          <label class="rb-toggle">
+            <input type="checkbox" name="pave" value="1">
+            <span class="rb-toggle__track" aria-hidden="true"></span>
+            <span>Pavé diamond band</span>
+          </label>
+        </fieldset>
+
+        {%- comment -%} 7. Size & engraving {%- endcomment -%}
+        <div class="rb-step rb-step--split">
+          <div>
+            <label class="rb-step__label" for="RingSize-{{ sid }}"><span class="rb-step__num">7</span> Ring size (US)</label>
+            <div class="rb-select">
+              <select id="RingSize-{{ sid }}" name="size">
+                {%- for i in (6..26) -%}
+                  {%- assign s = i | times: 0.5 -%}
+                  <option value="{{ s }}" {% if s == 6.5 %}selected{% endif %}>{{ s }}</option>
+                {%- endfor -%}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="rb-step__label" for="RingEngraving-{{ sid }}">Engraving <span class="rb-optional">optional</span></label>
+            <input class="rb-input" type="text" id="RingEngraving-{{ sid }}" name="engraving" maxlength="20" placeholder="e.g. Forever · 2026" autocomplete="off">
+          </div>
+        </div>
+
+        <div class="rb-summary" aria-live="polite">
+          <dl class="rb-summary__list" data-summary></dl>
+          <div class="rb-summary__price">
+            <span class="rb-summary__price-label" data-price-label>{% if rb_product %}Price{% else %}Estimated price{% endif %}</span>
+            <span class="rb-summary__price-value" data-price>—</span>
+          </div>
+        </div>
+
+        <div class="rb-actions">
+          {%- if rb_product -%}
+            <button type="submit" class="button button--primary rb-actions__cart" data-add-to-cart>
+              <span data-cart-label>Add to cart</span>
+            </button>
+          {%- elsif section.settings.enquiry_url != blank -%}
+            <a class="button button--primary rb-actions__cart" data-enquiry href="{{ section.settings.enquiry_url }}">Request a quote</a>
+          {%- else -%}
+            <p class="rb-actions__note">Link a product in the theme editor to enable "Add to cart".</p>
+          {%- endif -%}
+          <button type="button" class="button button--secondary rb-actions__share" data-action="share">Copy design link</button>
+        </div>
+        <p class="rb-message" data-message role="status" hidden></p>
+        {%- if rb_product and section.settings.price_note != blank -%}
+          <p class="rb-note">{{ section.settings.price_note }}</p>
+        {%- endif -%}
+      </form>
+    </div>
+
+    {%- if rb_product -%}
+      <script type="application/json" data-product-json>
+        {
+          "id": {{ rb_product.id | json }},
+          "title": {{ rb_product.title | json }},
+          "options": {{ rb_product.options | json }},
+          "variants": [
+            {%- for v in rb_product.variants -%}
+              {"id": {{ v.id }}, "title": {{ v.title | json }}, "options": {{ v.options | json }}, "price": {{ v.price }}, "available": {{ v.available | json }}}{% unless forloop.last %},{% endunless %}
+            {%- endfor -%}
+          ]
+        }
+      </script>
+    {%- endif -%}
+  </ring-builder>
+</div>
+
+<script src="{{ 'ring-builder.js' | asset_url }}" type="module"></script>
+
+{% schema %}
+{
+  "name": "3D Ring Builder",
+  "tag": "section",
+  "class": "section section-ring-builder",
+  "disabled_on": {
+    "groups": ["header", "footer", "custom.popup", "aside"]
+  },
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Design your ring"
+    },
+    {
+      "type": "richtext",
+      "id": "subheading",
+      "label": "Subheading",
+      "default": "<p>Choose a setting, stone and metal and see your ring come to life in 3D.</p>"
+    },
+    {
+      "type": "header",
+      "content": "Cart"
+    },
+    {
+      "type": "product",
+      "id": "product",
+      "label": "Product to add to cart",
+      "info": "The design is added as line item properties. If the product has variants (e.g. Metal, Shape, Carat), the closest matching variant is used and its price is shown."
+    },
+    {
+      "type": "text",
+      "id": "price_note",
+      "label": "Note under the buttons",
+      "default": "Our jewellers will confirm your design and final price before production."
+    },
+    {
+      "type": "url",
+      "id": "enquiry_url",
+      "label": "Quote link (used when no product is linked)"
+    },
+    {
+      "type": "header",
+      "content": "Estimated pricing (no product linked)"
+    },
+    {
+      "type": "text",
+      "id": "base_price",
+      "label": "Setting base price (14K)",
+      "default": "450"
+    },
+    {
+      "type": "text",
+      "id": "carat_price",
+      "label": "Natural diamond price per carat",
+      "default": "3200"
+    },
+    {
+      "type": "text",
+      "id": "halo_price",
+      "label": "Halo add-on",
+      "default": "350"
+    },
+    {
+      "type": "text",
+      "id": "pave_price",
+      "label": "Pavé band add-on",
+      "default": "300"
+    },
+    {
+      "type": "header",
+      "content": "Viewer"
+    },
+    {
+      "type": "checkbox",
+      "id": "auto_rotate",
+      "label": "Auto-rotate",
+      "default": true
+    },
+    {
+      "type": "color",
+      "id": "viewer_background",
+      "label": "Viewer background",
+      "default": "#f4f1ec"
+    },
+    {
+      "type": "text",
+      "id": "three_url",
+      "label": "three.js module URL",
+      "info": "Advanced. Leave blank to use three.js r170 from jsDelivr."
+    },
+    {
+      "type": "header",
+      "content": "t:content.colors"
+    },
+    {
+      "type": "color_scheme",
+      "id": "color_scheme",
+      "label": "t:settings.color_scheme",
+      "default": "scheme-1"
+    },
+    {
+      "type": "header",
+      "content": "t:content.section_padding"
+    },
+    {
+      "type": "range",
+      "id": "padding_top",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "label": "t:settings.top",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "padding_bottom",
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "unit": "px",
+      "label": "t:settings.bottom",
+      "default": 60
+    }
+  ],
+  "presets": [
+    {
+      "name": "3D Ring Builder"
+    }
+  ]
+}
+{% endschema %}

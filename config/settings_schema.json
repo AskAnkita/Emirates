@@ -1707,7 +1707,7 @@
         "type": "text",
         "id": "dynamic_browser_title_content",
         "label": "Reminder text",
-        "default": "Come back ⚡",
+        "default": "Your sparkle awaits 💎",
         "visible_if": "{{ settings.show_dynamic_browser_title == true }}"
       },
       // Floating & falling icons

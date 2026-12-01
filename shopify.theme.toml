@@ -1,0 +1,3 @@
+# Pins this folder to the Emirates store so Shopify CLI never pushes it to another store.
+[environments.default]
+store = "jewellerythemeset.myshopify.com"

@@ -91,6 +91,44 @@ if (!customElements.get('ijewel-design')) {
         this.findFrame();
         this.wire();
         this.paintList();
+        this.restore();
+      }
+
+      // The panel is built in the browser, so a refresh would leave it closed
+      // even though the designs are still sitting in local storage. Every one
+      // of them is painted back - quietly, without stealing focus or
+      // scrolling the page away from the builder.
+      restore() {
+        this.paintCards();
+      }
+
+      // The link back to a saved ring is rebuilt from this page's own address
+      // rather than read off the record: the record keeps the path the studio
+      // had on the day it was saved, and a studio page renamed since (it was
+      // /pages/design-studio-builder, now /pages/design-your-ring) turns every
+      // older record's link into a 404. The state key is what matters.
+      reopenHref(row) {
+        if (row && row.state) {
+          try {
+            const url = new URL(this.dataset.studio || window.location.pathname, window.location.origin);
+            url.searchParams.set('state', row.state);
+            return url.toString();
+          } catch (error) {
+            /* fall through to whatever the record kept */
+          }
+        }
+        return (row && (row.reopen || row.builder)) || '';
+      }
+
+      // True when this page was opened from the design's own link, i.e. the
+      // ring in the builder right now is this saved design.
+      isOpen(row) {
+        if (!row || !row.state) return false;
+        try {
+          return new URLSearchParams(window.location.search).get('state') === row.state;
+        } catch (error) {
+          return false;
+        }
       }
 
       disconnectedCallback() {
@@ -549,6 +587,9 @@ if (!customElements.get('ijewel-design')) {
         const url = new URL(link, window.location.origin);
         if (row) {
           url.searchParams.set('design', row.id);
+          // Where the studio lives now, so the support page can rebuild the
+          // design link even for a record saved under an older page address.
+          url.searchParams.set('studio', this.dataset.studio || window.location.pathname);
           const summary = window.edenDesignStore.summary(row);
           if (summary) url.searchParams.set('summary', summary.slice(0, 600));
           // A state key runs to a couple of kilobytes on a complicated ring and
@@ -562,8 +603,12 @@ if (!customElements.get('ijewel-design')) {
 
       /* ------------------------------------------------------------- the panel */
 
-      show(row) {
+      // A design has just been saved (or the page is being painted on load):
+      // every saved design is drawn as a row, newest on top, and the new one
+      // is brought into view.
+      show(row, options) {
         if (!row) return;
+        const quiet = Boolean(options && options.quiet);
 
         this.say('', '');
 
@@ -572,78 +617,155 @@ if (!customElements.get('ijewel-design')) {
           return;
         }
 
-        this.panel.hidden = false;
-        const reference = this.panel.querySelector('[data-design-reference]');
-        if (reference) reference.textContent = row.id;
+        // A design the browser refused to write down is not in the store, so
+        // it is held here for as long as the page is open - it is still on
+        // screen and its links still work.
+        if (row.stored === false) this.unstored = row;
 
-        const specs = this.panel.querySelector('[data-design-specs]');
+        this.paintCards(row.id);
+        if (quiet) return;
+
+        const card = this.cardFor(row.id);
+        if (!card) return;
+        card.focus({ preventScroll: true });
+        this.reveal(card);
+      }
+
+      rows() {
+        let rows = [];
+        try {
+          rows = window.edenDesignStore.list() || [];
+        } catch (error) {
+          rows = [];
+        }
+        if (this.unstored && !rows.some((row) => row.id === this.unstored.id)) rows = [this.unstored].concat(rows);
+        return rows;
+      }
+
+      cardFor(id) {
+        const cards = this.panel && this.panel.querySelector('[data-design-cards]');
+        if (!cards) return null;
+        return Array.from(cards.children).find((node) => node.getAttribute('data-design-id') === id) || null;
+      }
+
+      paintCards(fresh) {
+        if (!this.panel) return;
+        const cards = this.panel.querySelector('[data-design-cards]');
+        const template = this.panel.querySelector('template[data-design-card]');
+        if (!cards || !template) return;
+
+        const rows = this.rows();
+        cards.innerHTML = '';
+        this.panel.hidden = rows.length === 0;
+        if (!rows.length) {
+          this.panel.removeAttribute('data-design-id');
+          return;
+        }
+        this.panel.setAttribute('data-design-id', rows[0].id);
+
+        const count = this.panel.querySelector('[data-design-count]');
+        if (count) count.textContent = rows.length > 1 ? ' (' + rows.length + ')' : '';
+
+        rows.forEach((row) => {
+          const card = this.card(row, template);
+          if (row.id === fresh) card.classList.add('is-new');
+          cards.appendChild(card);
+        });
+      }
+
+      card(row, template) {
+        const card = template.content.firstElementChild.cloneNode(true);
+        card.setAttribute('data-design-id', row.id);
+
+        const ref = card.querySelector('[data-card-ref]');
+        if (ref) ref.textContent = row.id;
+
+        const date = card.querySelector('[data-card-date]');
+        if (date) {
+          const saved = row.saved ? new Date(row.saved) : null;
+          date.textContent =
+            saved && !isNaN(saved) ? saved.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+        }
+
+        const specs = card.querySelector('[data-card-specs]');
         if (specs) {
-          specs.innerHTML = '';
           (row.options || []).forEach((option) => {
+            const pair = document.createElement('div');
+            pair.className = 'ijd-spec';
             const term = document.createElement('dt');
             term.textContent = option.name;
             const value = document.createElement('dd');
             value.textContent = option.value;
-            specs.append(term, value);
+            pair.append(term, value);
+            specs.appendChild(pair);
           });
           specs.toggleAttribute('hidden', !(row.options || []).length);
         }
 
-        const reopen = this.panel.querySelector('[data-design-reopen]');
+        const reopen = card.querySelector('[data-card-reopen]');
         if (reopen) {
-          const href = row.reopen || row.builder || '';
+          const href = this.reopenHref(row);
           reopen.toggleAttribute('hidden', !href);
-          if (href) reopen.setAttribute('href', href);
+          if (this.isOpen(row)) {
+            // This design is the one already loaded in the builder, so a
+            // "Reopen" button would only reload the same ring. It is shown as
+            // a disabled "Currently open" label instead.
+            card.classList.add('is-current');
+            reopen.removeAttribute('href');
+            reopen.setAttribute('aria-disabled', 'true');
+            reopen.classList.add('is-disabled');
+            const label = reopen.querySelector('span');
+            if (label) label.textContent = this.dataset.currentLabel || 'Currently open';
+          } else if (href) {
+            reopen.setAttribute('href', href);
+          }
         }
 
-        // The cart page is where the saved designs live now - the list used to
-        // sit at the foot of this page and nobody looked at it there - so the
-        // link is offered on every save, not only when a line was added. It is
-        // the same page either way: the bag above, the shelf below it.
-        const bag = this.panel.querySelector('[data-design-cart]');
-        if (bag) {
-          bag.setAttribute('href', this.dataset.cartUrl || '/cart');
-          bag.hidden = false;
-        }
+        const support = card.querySelector('[data-card-support]');
+        if (support && this.dataset.support) support.setAttribute('href', this.supportHref(row));
 
-        const support = this.panel.querySelector('[data-design-go]');
-        if (support && this.dataset.support) {
-          const url = new URL(this.dataset.support, window.location.origin);
-          url.searchParams.set('design', row.id);
-          support.setAttribute('href', url.toString());
-        }
-
-        // A design that could not be written down is still on screen and still
-        // usable through the link, so it is not reported as saved.
-        const warning = this.panel.querySelector('[data-design-unstored]');
+        const warning = card.querySelector('[data-card-unstored]');
         if (warning) warning.toggleAttribute('hidden', row.stored !== false);
 
-        this.panel.setAttribute('tabindex', '-1');
-        this.panel.focus({ preventScroll: true });
-        this.reveal();
+        card.querySelector('[data-card-remove]')?.addEventListener('click', () => {
+          if (this.unstored && this.unstored.id === row.id) this.unstored = null;
+          window.edenDesignStore.remove(row.id);
+          this.paintList();
+          this.paintCards();
+        });
+
+        return card;
+      }
+
+      supportHref(row) {
+        const url = new URL(this.dataset.support, window.location.origin);
+        url.searchParams.set('design', row.id);
+        // Where the studio lives now, so the support page can rebuild the
+        // design link even for a record saved under an older page address.
+        url.searchParams.set('studio', this.dataset.studio || window.location.pathname);
+        const summary = window.edenDesignStore.summary(row);
+        if (summary) url.searchParams.set('summary', summary.slice(0, 600));
+        return url.toString();
       }
 
       // The save button can be inside the frame's own price panel, and on a
-      // studio set to fill the screen that means the saved design, its
-      // reference and its links land below the fold - a button that looks like
-      // it did nothing. So the panel is brought to the shopper when it is not
-      // already in front of them, and left alone when it is.
-      reveal() {
-        if (!this.panel) return;
-        // Nothing is scrolled to when the page is about to be left: the panel
-        // would slide up into view for a quarter of a second and then be
-        // replaced by the cart, which reads as the page lurching rather than
-        // as an answer to the button. The scroll belongs on the page the
-        // shopper lands on, and saved-designs.js does it there.
+      // studio set to fill the screen that means the new row lands below the
+      // fold - a button that looks like it did nothing. So the row is brought
+      // to the shopper when it is not already in front of them.
+      reveal(target) {
+        const node = target || this.panel;
+        if (!node) return;
+        // Nothing is scrolled to when the page is about to be left: the row
+        // would slide into view for a quarter of a second and then be replaced
+        // by the cart. saved-designs.js scrolls on the page the shopper lands on.
         if (this.goes()) return;
         try {
-          const box = this.panel.getBoundingClientRect();
+          const box = node.getBoundingClientRect();
           const height = window.innerHeight || document.documentElement.clientHeight;
           if (box.top >= 0 && box.bottom <= height) return;
-          this.panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          node.scrollIntoView({ behavior: 'smooth', block: 'center' });
         } catch (error) {
-          /* an old browser without scrollIntoView options - the panel is still
-             open where it always was */
+          /* an old browser without scrollIntoView options */
         }
       }
 
@@ -677,7 +799,7 @@ if (!customElements.get('ijewel-design')) {
           const actions = document.createElement('p');
           actions.className = 'ijd-saved__actions';
 
-          const href = row.reopen || row.builder || '';
+          const href = this.reopenHref(row);
           if (href) {
             const open = document.createElement('a');
             open.className = 'eden-link';
@@ -689,6 +811,9 @@ if (!customElements.get('ijewel-design')) {
           if (this.dataset.support) {
             const url = new URL(this.dataset.support, window.location.origin);
             url.searchParams.set('design', row.id);
+            // Where the studio lives now, so the support page can rebuild the
+            // design link even for a record saved under an older page address.
+            url.searchParams.set('studio', this.dataset.studio || window.location.pathname);
             const ask = document.createElement('a');
             ask.className = 'eden-link';
             ask.href = url.toString();
@@ -703,6 +828,7 @@ if (!customElements.get('ijewel-design')) {
           drop.addEventListener('click', () => {
             window.edenDesignStore.remove(row.id);
             this.paintList();
+            this.paintCards();
           });
           actions.appendChild(drop);
 

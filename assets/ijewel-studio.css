@@ -833,3 +833,27 @@ a.ijw-price__text:hover {
   .ijw-frame:has(ijewel-studio[data-guided]) .ijw-price { display: none; }
   .ijw-frame ijewel-studio[data-guided] iframe { width: 100%; margin-left: 0; margin-top: 0; --ijw-crop-y: 0px; }
 }
+
+/* Close the builder's option card with straight lines, not a rounded foot.
+   iJewel's rail is a bordered card whose rounded foot sits below the bottom
+   of its own frame, so the frame cuts it off. On a desktop the price panel
+   runs down to the frame's foot and carries the card's two side lines on
+   down to it, square, so the rail meets the frame's own bottom border and the
+   line between the 3D stage and the options is one unbroken line. The panel
+   is widened to the left by --ijw-card-reach so its left line lands exactly
+   on the card's rather than a few pixels inside it (the width setting only
+   moves in 10px steps). */
+@media screen and (min-width: 750px) {
+  .ijewel-studio {
+    --ijw-card-edge: #e0e0e0;
+    --ijw-card-reach: 4px;
+  }
+
+  .ijw-price:not(.ijw-price--top):not(.ijw-price--bare) {
+    width: calc(var(--ijw-price-width, 450px) + var(--ijw-card-reach));
+    border: 1px solid var(--ijw-card-edge);
+    border-top: 0;
+    border-bottom: 0;
+    border-radius: 0;
+  }
+}

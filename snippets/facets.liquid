@@ -1778,20 +1778,26 @@
                 -%}
                 <div class="mobile-facets__footer">
                   <facet-remove class="mobile-facets__clear-wrapper items-center flex justify-center">
-                    <a href="{{ results_url }}" class="mobile-facets__clear underlined-link">
-                      {{- 'products.facets.clear_all' | t -}}
+                    {%- assign clear_all_label = 'products.facets.clear_all' | t -%}
+                    <a href="{{ results_url }}" class="mobile-facets__clear button-secondary">
+                      <span class="button-overflow relative overflow-hidden" data-button-text="{{ clear_all_label | escape }}">
+                        <span class="button-text-main inline-block relative z-1">{{ clear_all_label }}</span>
+                      </span>
                     </a>
                   </facet-remove>
+                  {%- if drawer_facets_count == 1 -%}
+                    {%- assign apply_label = 'View 1 item' -%}
+                  {%- else -%}
+                    {%- assign apply_label = 'View ' | append: drawer_facets_count | append: ' items' -%}
+                  {%- endif -%}
                   <button
                     type="button"
                     class="button button--primary mobile-facets__apply-btn"
                     onclick="this.closest('.mobile-facets__wrapper').querySelector('summary').click()"
                   >
-                    {%- if drawer_facets_count == 1 -%}
-                      View 1 item
-                    {%- else -%}
-                      View {{ drawer_facets_count }} items
-                    {%- endif -%}
+                    <span class="button-overflow relative overflow-hidden" data-button-text="{{ apply_label }}">
+                      <span class="button-text-main inline-block relative z-1">{{ apply_label }}</span>
+                    </span>
                   </button>
                 </div>
               </div>

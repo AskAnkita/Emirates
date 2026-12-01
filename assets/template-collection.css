@@ -161,6 +161,20 @@
   --strip-shift: 6%;
 }
 
+/* Main collection template: these tiles are band photos too */
+.collection-category-strip--default
+  :is([data-label='curved'], [data-label='natural-diamond'], [data-label='lab-diamond'], [data-label='rose-gold']) {
+  --strip-zoom: 0.9;
+  --strip-shift: 0%;
+}
+/* Shrinking the photo also shrinks its grey backdrop, so paint the tile the
+   same grey to keep the box full size. */
+.collection-category-strip--default
+  :is([data-label='curved'], [data-label='natural-diamond'], [data-label='lab-diamond'], [data-label='rose-gold'])
+  .image-block {
+  background-color: #f8f8f8;
+}
+
 /* Tennis and wedding necklaces — no zoom */
 .collection-category-strip--necklaces-collections [data-label='tennis'],
 .collection-category-strip--necklaces-collections [data-label='wedding'],

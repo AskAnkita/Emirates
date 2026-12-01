@@ -43,8 +43,8 @@ ijewel-design {
   display: none;
 }
 
-.ijd-panel__links .eden-link[hidden] {
-  display: none;
+.ijd-panel__links [hidden] {
+  display: none !important;
 }
 
 /* Same again: a display:grid of its own would keep an empty specs list on
@@ -88,72 +88,178 @@ ijewel-design[data-busy='true'] .ijd-actions {
 
 /* ----------------------------------------------------------------- the panel */
 
+/* The saved-design card. Held to the page's content width (not edge to edge),
+   with a dark-green band carrying the tick, heading and reference, and a white
+   body with the choices and the three actions. */
 .ijd-panel {
-  margin-top: var(--ijd-panel-gap, 20px);
-  padding: var(--ijd-panel-pad, clamp(18px, 2vw, 28px));
-  border: 1px solid var(--ijd-panel-border, var(--ijd-line));
-  background: var(--ijd-panel-bg, var(--ijd-wash));
+  --ijd-green: var(--eden-action-ink, #0d331f);
+  --ijd-pad: clamp(20px, 3vw, 40px);
+  width: 100%;
+  margin: var(--ijd-panel-gap, 32px) 0 var(--ijd-panel-after, 40px);
+  border: 1px solid rgba(23, 23, 20, 0.14);
+  background: transparent;
 }
 
 .ijd-panel:focus {
   outline: none;
 }
 
+.ijd-panel__head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding: var(--ijd-pad) var(--ijd-pad) calc(var(--ijd-pad) * 0.6);
+  border-bottom: 1px solid rgba(23, 23, 20, 0.08);
+}
+
+.ijd-panel__badge {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--ijd-green);
+  color: var(--ijd-green);
+}
+
+.ijd-panel__intro {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
 .ijd-panel__title {
   margin: 0;
+  color: var(--ijd-ink);
   font-family: var(--font-heading--family);
-  font-size: var(--ijd-panel-title-size, 1.9rem);
+  font-size: var(--ijd-panel-title-size, 2.2rem);
   font-weight: 400;
   letter-spacing: 0.01em;
+  line-height: 1.2;
 }
 
 .ijd-panel__reference {
-  margin: var(--ijd-reference-gap, 6px) 0 0;
-  color: var(--ijd-reference-color, var(--ijd-muted));
-  font-size: var(--ijd-reference-size, 1.35rem);
+  margin: 4px 0 0;
+  color: var(--ijd-muted);
+  font-size: 1.3rem;
   line-height: 1.5;
 }
 
-/* The reference is what somebody reads down a telephone, so it is set apart
-   from the sentence around it rather than buried in it. */
-.ijd-panel__reference [data-design-reference] {
-  color: var(--ijd-ink);
-  font-size: var(--ijd-reference-code-size, 1.5rem);
-  letter-spacing: 0.08em;
+.ijd-panel__ref {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
 }
 
-/* The choices, as the builder names them. Two columns on anything wider than a
-   phone: these are short pairs and a single column of them is a long scroll
-   past the buttons that matter. */
+.ijd-panel__ref-label {
+  color: var(--ijd-muted);
+  font-size: 1.05rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.ijd-panel__ref-code {
+  color: var(--ijd-green);
+  font-size: var(--ijd-reference-code-size, 1.7rem);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+}
+
+/* The choices: label small and spaced above, value below, hairlines between. */
 .ijd-specs {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--ijd-specs-row-gap, 4px) var(--ijd-specs-gap, 16px);
-  margin: var(--ijd-specs-top, 16px) 0 0;
-  font-size: var(--ijd-specs-size, 1.35rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  padding: calc(var(--ijd-pad) * 0.6) var(--ijd-pad) 0;
+  font-size: var(--ijd-specs-size, 1.45rem);
+}
+
+.ijd-spec {
+  padding: 14px 0;
 }
 
 .ijd-specs dt {
+  margin: 0 0 6px;
   color: var(--ijd-specs-label-color, var(--ijd-muted));
+  font-size: 1.05rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .ijd-specs dd {
   margin: 0;
   color: var(--ijd-specs-value-color, var(--ijd-ink));
+  font-size: 1.5rem;
 }
 
 @media screen and (min-width: 750px) {
   .ijd-specs {
-    grid-template-columns: auto 1fr auto 1fr;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 32px;
   }
 }
 
 .ijd-panel__links {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--ijd-links-gap, 16px);
-  margin: var(--ijd-links-top, 18px) 0 0;
-  font-size: var(--ijd-links-size, 1.35rem);
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: calc(var(--ijd-pad) * 0.8) var(--ijd-pad);
+  border-top: 1px solid rgba(23, 23, 20, 0.08);
+  margin-top: calc(var(--ijd-pad) * 0.4);
+}
+
+.ijd-panel__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.ijd-panel .eden-action--outline {
+  --cta-fill: #ffffff;
+}
+
+.ijd-panel__remove {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  padding: 10px 4px;
+  border: 0;
+  background: none;
+  color: var(--ijd-muted);
+  font: inherit;
+  font-size: 1.2rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.ijd-panel__remove:hover,
+.ijd-panel__remove:focus-visible {
+  color: var(--ijd-error-color, #8c2f1f);
+}
+
+@media screen and (max-width: 749px) {
+  .ijd-panel__btn {
+    flex: 1 1 100%;
+  }
+
+  .ijd-panel__remove {
+    margin: 0 auto;
+  }
+}
+
+.ijd-panel__unstored {
+  padding: 0 var(--ijd-pad) var(--ijd-pad);
 }
 
 /* A design the browser refused to write down. It is still on screen and the
@@ -164,6 +270,180 @@ ijewel-design[data-busy='true'] .ijd-actions {
   color: var(--ijd-unstored-color, #8c2f1f);
   font-size: var(--ijd-unstored-size, 1.3rem);
   line-height: 1.5;
+}
+
+/* -------------------------------------------------- the saved designs, stacked */
+
+/* One row per saved design, newest on top: the reference and the choices
+   in a grid, the actions down the right. A new save adds a row to the top. */
+.ijd-panel__count {
+  color: var(--ijd-muted);
+}
+
+/* The side padding lives on each row, not on the list, so a row's
+   background (the open design's wash, the flash on a new save) runs the
+   full width of the panel instead of stopping short of its edges. */
+.ijd-cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ijd-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: clamp(16px, 2.4vw, 32px);
+  align-items: center;
+  padding: calc(var(--ijd-pad) * 0.7) var(--ijd-pad);
+  border-bottom: 1px solid rgba(23, 23, 20, 0.08);
+  transition: background-color 1.2s ease;
+}
+
+.ijd-card:last-child {
+  border-bottom: 0;
+}
+
+.ijd-card:focus {
+  outline: none;
+}
+
+/* The row that was just saved is washed for a moment so the eye finds it. */
+.ijd-card.is-new {
+  animation: ijd-card-new 2.4s ease-out;
+}
+
+@keyframes ijd-card-new {
+  from {
+    background-color: var(--ijd-wash);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+
+.ijd-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.ijd-card__ref-label {
+  color: var(--ijd-muted);
+  font-size: 1.05rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.ijd-card__ref {
+  color: var(--ijd-green);
+  font-size: 1.6rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+}
+
+.ijd-card__date {
+  color: var(--ijd-muted);
+  font-size: 1.2rem;
+}
+
+/* The choices sit in the card's own column, so the panel's padding is not
+   needed again; four across and two down on a wide screen. */
+.ijd-card .ijd-card__specs {
+  padding: 4px 0 0;
+  row-gap: 0;
+}
+
+.ijd-card .ijd-spec {
+  padding: 8px 0;
+}
+
+.ijd-card .ijd-specs dd {
+  font-size: 1.4rem;
+}
+
+.ijd-card__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  min-width: 210px;
+}
+
+.ijd-card__actions [hidden] {
+  display: none !important;
+}
+
+.ijd-card__actions .ijd-panel__remove {
+  margin: 0;
+  justify-content: center;
+}
+
+/* Lighter buttons on the cards: smaller type, less padding, thinner icons. */
+.ijd-card__actions {
+  min-width: 180px;
+  gap: 8px;
+}
+
+.ijewel-studio .ijd-card__actions .eden-action {
+  --eden-action-font-size: 1.1rem;
+  --eden-action-tracking: 0.1em;
+  --eden-action-padding-block: 0.9rem;
+  --eden-action-padding-inline: 1.6rem;
+  --eden-action-padding-inline-mobile: 1.4rem;
+  gap: 8px;
+  font-weight: 400;
+}
+
+.ijd-card__actions .eden-action svg,
+.ijd-card__actions .ijd-panel__remove svg {
+  width: 14px;
+  height: 14px;
+}
+
+.ijd-card__actions .ijd-panel__remove {
+  padding: 4px;
+  font-size: 1.05rem;
+}
+
+/* The design already loaded in the builder: no reopen, just a quiet label. */
+.ijewel-studio .ijd-card__actions .eden-action.is-disabled {
+  --cta-fill: transparent;
+  --cta-ink: var(--eden-action-ink);
+  --cta-edge: rgba(13, 51, 31, 0.25);
+  --cta-fill-hover: transparent;
+  --cta-ink-hover: var(--eden-action-ink);
+  pointer-events: none;
+  cursor: default;
+  opacity: 0.75;
+}
+
+.ijd-card.is-current {
+  background: rgba(13, 51, 31, 0.03);
+}
+
+.ijd-card__unstored {
+  padding: 0;
+}
+
+@media screen and (min-width: 750px) and (max-width: 1099px) {
+  .ijd-card .ijd-card__specs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* A phone: the details, then the actions in a full-width row underneath. */
+@media screen and (max-width: 749px) {
+  .ijd-card {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .ijd-card__actions {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
 }
 
 /* ------------------------------------------------------- designs already saved */

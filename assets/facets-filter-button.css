@@ -475,63 +475,31 @@ body:has(.facets-block-wrapper--horizontal .mobile-facets__disclosure.menu-openi
   min-width: 0;
   margin: 0;
 }
-/* Clear all — outlined button, the visual equal of the primary */
+/* Both footer buttons use the theme's .button / .button-secondary markup
+   (button-overflow + button-text-main spans), so they get the same hover
+   animation as every other button: text rolls up + background sweep.
+   Only sizing and the base colours are set here — via the theme's button
+   variables, so the theme's own :hover rules still take over on hover. */
 .facets-block-wrapper--horizontal .mobile-facets__footer .mobile-facets__clear-wrapper {
   display: flex;
 }
-.facets-block-wrapper--horizontal .mobile-facets__footer .mobile-facets__clear {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.facets-block-wrapper--horizontal .mobile-facets__footer .mobile-facets__clear,
+.facets-block-wrapper--horizontal .mobile-facets__footer .mobile-facets__apply-btn {
   width: 100%;
-  min-height: 5.2rem;
-  padding: 0 1.2rem;
-  white-space: nowrap;
-  border: 1px solid rgb(var(--color-foreground-rgb) / 0.35);
-  color: var(--color-foreground);
-  font-size: 1.3rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  text-decoration: none;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
-}
-.facets-block-wrapper--horizontal .mobile-facets__footer .mobile-facets__clear:hover {
-  border-color: var(--color-foreground);
-  background: rgb(var(--color-foreground-rgb) / 0.04);
-}
-/* VIEW N ITEMS — solid primary, matches the toolbar "Filter" button */
-.facets-block-wrapper--horizontal .mobile-facets__footer .button--primary {
   height: auto !important;
   min-height: 5.2rem;
-  width: 100%;
   margin: 0;
   padding: 0 1.2rem;
   white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid #1e3c32;
-  background: #1e3c32;
-  color: #fff;
   font-size: 1.3rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
-/* hover / focus / disabled: the theme flips the primary button to a light
-   grey but keeps the label white, so it becomes unreadable. Force a dark,
-   legible label whenever the background is light. */
-.facets-block-wrapper--horizontal .mobile-facets__footer .button--primary:hover,
-.facets-block-wrapper--horizontal .mobile-facets__footer .button--primary:focus-visible,
-.facets-block-wrapper--horizontal .mobile-facets__footer .button--primary[disabled],
-.facets-block-wrapper--horizontal .mobile-facets__footer .button--primary[aria-disabled='true'] {
-  opacity: 1;
-  background: #ededed;
-  border-color: #d6d6d6;
-  color: #1a1a1a;
-}
-.facets-block-wrapper--horizontal .mobile-facets__footer .button--primary:hover *,
-.facets-block-wrapper--horizontal .mobile-facets__footer .button--primary:focus-visible * {
-  color: inherit;
+/* VIEW N ITEMS — solid green primary, matches the toolbar "Filter" button */
+.facets-block-wrapper--horizontal .mobile-facets__footer .mobile-facets__apply-btn {
+  --color-primary-button-background: #1e3c32;
+  --color-primary-button-border: #1e3c32;
+  --color-primary-button-text: #fff;
 }
 .facets-block-wrapper--horizontal .mobile-facets__main .mobile-facets__summary {
   padding-block: 1.9rem;

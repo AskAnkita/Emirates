@@ -804,29 +804,64 @@
 
         <p class="ijd-status" data-design-status role="status" aria-live="polite" hidden></p>
 
+        {%- comment -%}
+          Every design saved on this device, newest first, one row each: the
+          reference and the choices in a grid, and the three actions down the
+          right. Each save adds a row to the top. The rows are
+          stamped from the <template> below by assets/ijewel-design.js.
+        {%- endcomment -%}
         <div class="ijd-panel" data-design-panel hidden>
-          {%- if section.settings.panel_title != blank -%}
-            <p class="ijd-panel__title">{{ section.settings.panel_title | escape }}</p>
-          {%- endif -%}
-          <p class="ijd-panel__reference">
-            {{ section.settings.reference_lead | default: 'Your reference is' | escape }}
-            <strong data-design-reference></strong>{{ section.settings.reference_tail | default: '. Quote it when you talk to us.' | escape }}
-          </p>
-          <dl class="ijd-specs" data-design-specs hidden></dl>
-          <p class="ijd-panel__links">
-            <a class="eden-link" data-design-reopen hidden>{{ section.settings.reopen_label | default: 'Reopen this design' | escape }}</a>
-            {%- comment -%}
-              Only shown once the line is actually in the cart - a link to an
-              empty bag is worse than no link.
-            {%- endcomment -%}
-            <a class="eden-link" href="{{ routes.cart_url }}" data-design-cart hidden>{{ section.settings.cart_link_label | default: 'View your saved designs' | escape }}</a>
-            {%- if support_label != blank -%}
-              <a class="eden-link" href="{{ support_link }}" data-design-go>{{ section.settings.ask_label | default: 'Contact support' | escape }}</a>
-            {%- endif -%}
-          </p>
-          <p class="ijd-panel__unstored" data-design-unstored hidden>
-            {{ section.settings.unstored_text | default: 'This browser will not keep your design, so use the link above or send it to us now.' | escape }}
-          </p>
+          <div class="ijd-panel__head">
+            <span class="ijd-panel__badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg>
+            </span>
+            <div class="ijd-panel__intro">
+              {%- if section.settings.panel_title != blank -%}
+                <p class="ijd-panel__title">
+                  {{- section.settings.panel_title | escape -}}
+                  <span class="ijd-panel__count" data-design-count></span>
+                </p>
+              {%- endif -%}
+              <p class="ijd-panel__reference">
+                Quote your reference when you talk to us.
+              </p>
+            </div>
+          </div>
+
+          <ol class="ijd-cards" data-design-cards></ol>
+
+          <template data-design-card>
+            <li class="ijd-card" tabindex="-1">
+              <div class="ijd-card__body">
+                <p class="ijd-card__top">
+                  <span class="ijd-card__ref-label">Reference</span>
+                  <strong class="ijd-card__ref" data-card-ref></strong>
+                  <span class="ijd-card__date" data-card-date></span>
+                </p>
+                <dl class="ijd-specs ijd-card__specs" data-card-specs></dl>
+                <p class="ijd-panel__unstored ijd-card__unstored" data-card-unstored hidden>
+                  {{ section.settings.unstored_text | default: 'This browser will not keep your design, so use the link above or send it to us now.' | escape }}
+                </p>
+              </div>
+
+              <div class="ijd-card__actions">
+                <a class="eden-action eden-action--solid ijd-panel__btn" data-card-reopen hidden>
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+                  <span>{{ section.settings.reopen_label | default: 'Reopen this design' | escape }}</span>
+                </a>
+                {%- if support_label != blank -%}
+                  <a class="eden-action eden-action--outline ijd-panel__btn" href="{{ support_link }}" data-card-support>
+                    <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"/></svg>
+                    <span>{{ section.settings.ask_label | default: 'Contact support' | escape }}</span>
+                  </a>
+                {%- endif -%}
+                <button class="ijd-panel__remove" type="button" data-card-remove>
+                  <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>
+                  <span>{{ section.settings.remove_label | default: 'Remove' | escape }}</span>
+                </button>
+              </div>
+            </li>
+          </template>
         </div>
 
         {%- if section.settings.show_saved -%}

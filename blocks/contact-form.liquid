@@ -65,6 +65,53 @@
             }
           })();
         </script>
+        {%- comment -%}
+          "Contact support" on the ring studio links here with ?design=<reference>
+          (plus ?summary= as a fallback). The saved design is written into the
+          message box so the enquiry arrives describing the ring.
+        {%- endcomment -%}
+        <script src="{{ 'eden-design-store.js' | asset_url }}" defer="defer"></script>
+        <script>
+          document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const id = params.get('design');
+            if (!id) return;
+
+            const box = document.querySelector('#{{ form_id }}--block .contact-form-stack textarea');
+            if (!box || box.value.trim()) return;
+
+            let record = null;
+            try {
+              record = window.edenDesignStore ? window.edenDesignStore.find(id) : null;
+            } catch (error) {
+              record = null;
+            }
+
+            const lines = ['Hi, I would like a price for my saved ring design.', '', 'Reference: ' + id];
+            if (record && record.options && record.options.length) {
+              record.options.forEach((option) => lines.push(option.name + ': ' + option.value));
+            } else if (params.get('summary')) {
+              params.get('summary').split(', ').forEach((part) => lines.push(part));
+            }
+            // Rebuilt from the state key and the studio's current address (the
+            // studio passes it as ?studio=) - a record keeps the page address it
+            // was saved under, and a renamed studio page makes that link a 404.
+            let link = record ? record.reopen || record.builder || '' : '';
+            const studio = params.get('studio');
+            if (record && record.state && studio && studio.charAt(0) === '/') {
+              try {
+                const url = new URL(studio, window.location.origin);
+                url.searchParams.set('state', record.state);
+                link = url.toString();
+              } catch (error) {
+                /* keep the link the record has */
+              }
+            }
+            if (link) lines.push('', 'Design link: ' + link);
+
+            box.value = lines.join('\n') + '\n\n';
+          });
+        </script>
       {%- endif -%}
     {%- endform -%}
   </contact-form>

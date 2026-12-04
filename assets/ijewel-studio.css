@@ -62,11 +62,11 @@
   --ijw-toolbar: 0px;
 }
 
-body:has(.ijewel-studio--fullscreen.ijewel-studio--notoolbar) .toolbar-mobile {
+body:not(.eden-studio-parked):has(.ijewel-studio--fullscreen.ijewel-studio--notoolbar) .toolbar-mobile {
   display: none;
 }
 
-body:has(.ijewel-studio--fullscreen.ijewel-studio--notoolbar) {
+body:not(.eden-studio-parked):has(.ijewel-studio--fullscreen.ijewel-studio--notoolbar) {
   padding-bottom: 0;
 }
 
@@ -76,7 +76,7 @@ body:has(.ijewel-studio--fullscreen.ijewel-studio--notoolbar) {
    call, so it is a setting and it is off until someone ticks it. The group
    height is measured on load, after this file has been parsed, so the frame
    grows by exactly what the bar gave up. */
-body:has(.ijewel-studio--fullscreen.ijewel-studio--noannounce) #header-group > *:has(announcement-bar) {
+body:not(.eden-studio-parked):has(.ijewel-studio--fullscreen.ijewel-studio--noannounce) #header-group > *:has(announcement-bar) {
   display: none;
 }
 
@@ -98,8 +98,8 @@ body:has(.ijewel-studio--fullscreen.ijewel-studio--noannounce) #header-group > *
      stay. Hiding the rows is what counts either way - the group is measured
      by adding its children up, so emptied rows measure 0 and the frame takes
      the height back. */
-  body:has(.ijewel-studio--fullscreen.ijewel-studio--noheader) #header-group,
-  body:has(.ijewel-studio--fullscreen.ijewel-studio--noheader) #header-group > * {
+  body:not(.eden-studio-parked):has(.ijewel-studio--fullscreen.ijewel-studio--noheader) #header-group,
+  body:not(.eden-studio-parked):has(.ijewel-studio--fullscreen.ijewel-studio--noheader) #header-group > * {
     display: none;
   }
 
@@ -855,5 +855,121 @@ a.ijw-price__text:hover {
     border-top: 0;
     border-bottom: 0;
     border-radius: 0;
+  }
+}
+
+/* Keep-alive (assets/studio-keepalive.js). While the shopper looks at another
+   page, the studio's <main> stays in the document so the builder keeps
+   running, but out of sight, out of the way and out of layout. Fixed rather
+   than display: none so the builder keeps its size and does not re-lay-out
+   its 3D stage when it comes back. */
+main[data-parked] {
+  position: fixed !important;
+  inset: 0;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  z-index: -1;
+  overflow: hidden;
+}
+
+html.eden-soft-loading,
+html.eden-soft-loading * {
+  cursor: progress !important;
+}
+
+/* Phone layout for the remote builder (not the guided steps). Mobile only -
+   the desktop frame, crop and price panel are untouched.
+
+   1. The 3D stage is a fixed third of iJewel's own page, so the only way to
+      show more of it is to crop less off the top: the template's mobile crop
+      now takes just their header bar, the whole stage shows, and the ring sits
+      in the middle of it rather than high up in the bottom two thirds.
+   2. Their "Try it on your hand" pill comes back into view with that, and
+      is left showing so shoppers on a phone can open the try-on.
+   3. The frame runs from wherever the header ends to the bottom of the
+      screen - assets/ijewel-studio.js measures that into --ijw-fill-exact,
+      because the theme's header-group height does not count every row of the
+      header and the CSS-only figure left a band of footer showing. The frame is held at that height and the iframe made taller by
+      --ijw-foot-clip, so the bottom of iJewel's price / Add to cart bar falls
+      below the frame. Their option list ends above that bar, so nothing in it
+      is lost - the stage grows a little more and our panel can be shorter.
+   4. Our panel becomes one row: Contact us for price and Save this design
+      side by side, same height, half the width each. */
+@media screen and (max-width: 749px) {
+  /* The builder is the whole screen, so the page itself stays put. Without
+     this, a swipe that reaches the end of the option list carries on into the
+     page, the footer slides up under the frame, and the two buttons end up
+     floating mid-screen instead of sitting on the bottom edge. */
+  html:has(body:not(.eden-studio-parked) .ijewel-studio--fullscreen),
+  body:not(.eden-studio-parked):has(.ijewel-studio--fullscreen) {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  .ijewel-studio--fullscreen .ijw-frame:not(:has(ijewel-studio[data-guided])) {
+    --ijw-foot-clip: 48px;
+    height: var(--ijw-fill-exact, var(--ijw-fill));
+    min-height: var(--ijw-fill-exact, var(--ijw-fill));
+  }
+
+  .ijewel-studio--fullscreen .ijw-frame:not(:has(ijewel-studio[data-guided])) iframe {
+    min-height: calc(var(--ijw-fill-exact, var(--ijw-fill)) + var(--ijw-crop-y) + var(--ijw-foot-clip));
+    height: calc(var(--ijw-fill-exact, var(--ijw-fill)) + var(--ijw-crop-y) + var(--ijw-foot-clip));
+  }
+
+  .ijw-frame:not(:has(ijewel-studio[data-guided])) .ijw-price {
+    --eden-action-font-size: 1.1rem;
+    --eden-action-tracking: 0.05em;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 10px;
+    right: 0;
+    left: 0;
+    width: 100%;
+    min-height: 0;
+    padding-top: 12px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+
+  .ijw-frame:not(:has(ijewel-studio[data-guided])) .ijw-price__label {
+    display: none;
+  }
+
+  .ijw-frame:not(:has(ijewel-studio[data-guided])) .ijw-price__text {
+    flex: 0 0 calc(50% - 5px);
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 48px;
+    padding: 0 0.4rem;
+    border: var(--eden-action-border-width, 1px) solid var(--eden-action-ink, currentColor);
+    color: var(--eden-action-ink, var(--ijw-ink));
+    font-family: var(--font-body--family, inherit);
+    font-size: var(--eden-action-font-size, 1.3rem);
+    font-weight: 500;
+    letter-spacing: var(--eden-action-tracking, 0.1em);
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+
+  .ijw-frame:not(:has(ijewel-studio[data-guided])) a.ijw-price__text:hover {
+    text-decoration: none;
+  }
+
+  .ijw-frame:not(:has(ijewel-studio[data-guided])) .ijw-price__actions {
+    flex: 0 0 calc(50% - 5px);
+    min-width: 0;
+    margin-top: 0;
+  }
+
+  .ijw-frame:not(:has(ijewel-studio[data-guided])) .ijw-price__cta {
+    white-space: normal;
+    padding-right: 0.4rem;
+    padding-left: 0.4rem;
   }
 }

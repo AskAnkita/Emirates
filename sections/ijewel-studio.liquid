@@ -37,6 +37,9 @@
 {{ 'ijewel-studio.css' | asset_url | stylesheet_tag }}
 {{ 'ijewel-actions.css' | asset_url | stylesheet_tag }}
 <script src="{{ 'ijewel-studio.js' | asset_url }}" defer="defer"></script>
+{%- if section.settings.keep_alive -%}
+  <script src="{{ 'studio-keepalive.js' | asset_url }}" defer="defer"></script>
+{%- endif -%}
 
 {%- liquid
   assign transparent = 'rgba(0,0,0,0)'
@@ -522,6 +525,7 @@
 <section
   class="ijewel-studio{% if section.settings.full_width %} ijewel-studio--wide{% endif %}{% if section.settings.fill_screen %} ijewel-studio--fullscreen{% endif %}{% if section.settings.hide_toolbar_mobile %} ijewel-studio--notoolbar{% endif %}{% if section.settings.hide_announcement_mobile %} ijewel-studio--noannounce{% endif %}{% if section.settings.hide_header_mobile %} ijewel-studio--noheader{% endif %}"
   style="{{ section_styles }}"
+  data-studio-keepalive="{{ section.settings.keep_alive }}"
 >
   <div class="ijw-shell">
     {%- comment -%}
@@ -924,6 +928,7 @@
     { "type": "textarea", "id": "embed_url", "label": "Embed URL or iframe code", "info": "Paste either the bare URL or the whole <iframe> snippet - the src is taken out of it either way. Leave empty to show the enquiry card instead. An app block added to this section wins over whatever is here." },
     { "type": "checkbox", "id": "guided_mobile", "label": "Guided mobile design steps", "default": false, "info": "Uses the bundled demo project with Diamond, Setting, Metal and Review steps. Finish with a bespoke enquiry; Shopify checkout is not connected." },
     { "type": "text", "id": "embed_title", "label": "Frame title for screen readers", "default": "Design your own jewellery" },
+    { "type": "checkbox", "id": "keep_alive", "label": "Keep the designer running when the shopper visits another page", "default": true, "info": "A link from this page to another page of the shop opens it in place while the designer waits, hidden, in the background. Coming back - by link or the Back button - shows the ring instantly instead of loading the designer again. Cart, checkout, account and search always load normally." },
     { "type": "checkbox", "id": "lazy_load", "label": "Load the designer when it scrolls into view", "default": true, "info": "Untick to load it with the page. A 3D scene is a heavy first load." },
     { "type": "checkbox", "id": "fill_screen", "label": "Fill the screen", "default": false, "info": "The designer takes the whole window below the header, with no border, padding or wash. The two frame heights below are ignored - on a phone use \"Extra frame height\" instead." },
     { "type": "checkbox", "id": "hide_toolbar_mobile", "label": "Hide the phone toolbar on this page", "default": true, "info": "The builder has its own add-to-cart bar across the bottom. Leaving the theme's toolbar under it stacks two bars and two cart buttons, and costs the builder the height. Untick to keep the toolbar." },

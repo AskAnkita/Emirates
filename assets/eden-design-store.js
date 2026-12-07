@@ -216,6 +216,9 @@
         builder: links.builder || '',
         price: money(data.price),
         options: options(data),
+        // A small picture of the ring for the saved-design card: the builder's
+        // own render when it gives one, else the chosen option's thumbnail.
+        image: typeof data.image === 'string' ? data.image : '',
         // Kept whole and unread. The bridge is undocumented and its payload
         // grows: anything we have not given a field to is still on the record
         // when somebody comes looking for it.

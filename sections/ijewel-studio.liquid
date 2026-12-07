@@ -779,7 +779,8 @@
         data-ask-label="{{ section.settings.ask_label | default: 'Contact support' | escape }}"
         data-remove-label="{{ section.settings.remove_label | default: 'Remove' | escape }}"
         {% if cart_on_save %}data-cart-variant="{{ cart_variant }}"{% endif %}
-        data-cart-add="{{ routes.cart_add_url }}"
+{% if section.settings.card_image != blank %}data-card-fallback="{{ section.settings.card_image | image_url: width: 320 }}"{% endif %}
+                data-cart-add="{{ routes.cart_add_url }}"
         data-cart-url="{{ routes.cart_url }}"
         data-cart-go="{% if section.settings.cart_go %}true{% else %}false{% endif %}"
         data-cart-price="{% if section.settings.cart_price_visible %}shown{% else %}hidden{% endif %}"
@@ -814,34 +815,30 @@
           right. Each save adds a row to the top. The rows are
           stamped from the <template> below by assets/ijewel-design.js.
         {%- endcomment -%}
+        {%- comment -%}
+          The one title over the saved designs, outside the box: the theme's own
+          h1 preset, the same type as "Recently viewed products" and "You may
+          also like". It hides with the box when nothing is saved.
+        {%- endcomment -%}
+        <div class="ijd-panel-heading">
+          {%- if section.settings.panel_section_title != blank -%}
+            <h2 class="ijd-panel-heading__title h1">{{ section.settings.panel_section_title | escape }}</h2>
+          {%- endif -%}
+        </div>
         <div class="ijd-panel" data-design-panel hidden>
-          <div class="ijd-panel__head">
-            <span class="ijd-panel__badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg>
-            </span>
-            <div class="ijd-panel__intro">
-              {%- if section.settings.panel_title != blank -%}
-                <p class="ijd-panel__title">
-                  {{- section.settings.panel_title | escape -}}
-                  <span class="ijd-panel__count" data-design-count></span>
-                </p>
-              {%- endif -%}
-              <p class="ijd-panel__reference">
-                Quote your reference when you talk to us.
-              </p>
-            </div>
-          </div>
-
           <ol class="ijd-cards" data-design-cards></ol>
 
           <template data-design-card>
             <li class="ijd-card" tabindex="-1">
+              <div class="ijd-card__aside">
+              <div class="ijd-card__media" data-card-media>
+                <img src="" alt="" width="320" height="320" loading="lazy" hidden>
+                <svg class="ijd-card__placeholder" aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M24 14h16l5 6-13 11-13-11z"/><path d="M19 20h26M28 14l-3 6 7 11 7-11-3-6"/><circle cx="32" cy="42" r="15"/><circle cx="32" cy="42" r="11.5"/></svg>
+              </div>
+                <p class="ijd-card__ref" data-card-ref></p>
+                <p class="ijd-card__date" data-card-date></p>
+              </div>
               <div class="ijd-card__body">
-                <p class="ijd-card__top">
-                  <span class="ijd-card__ref-label">Reference</span>
-                  <strong class="ijd-card__ref" data-card-ref></strong>
-                  <span class="ijd-card__date" data-card-date></span>
-                </p>
                 <dl class="ijd-specs ijd-card__specs" data-card-specs></dl>
                 <p class="ijd-panel__unstored ijd-card__unstored" data-card-unstored hidden>
                   {{ section.settings.unstored_text | default: 'This browser will not keep your design, so use the link above or send it to us now.' | escape }}
@@ -964,6 +961,8 @@
     { "type": "text", "id": "cart_link_label", "label": "Link to the cart page", "default": "View your saved designs", "info": "Shown on the saved panel after every save, not only when a line was added - the cart page is where the saved designs are listed. Add the \"Saved designs\" section there if it is not on it already." },
 
     { "type": "header", "content": "Saving a design: the wording", "info": "What the page says while it reads the design, once it has one, and when it cannot. A design is read by asking the builder across the frame, so there is a moment of waiting and there are ways for it to fail." },
+    { "type": "image_picker", "id": "card_image", "label": "Picture for a saved design with none", "info": "Each saved design shows a picture of the ring on its card. The builder is asked for one when the design is saved; when it cannot give one, this picture is shown instead. Leave empty for a plain ring icon." },
+    { "type": "text", "id": "panel_section_title", "label": "Title above the saved designs", "default": "Your Saved Designs", "info": "Centred above the saved-design box in the same style as the site's other section titles. Shown only once a design has been saved. Leave empty to hide it." },
     { "type": "text", "id": "panel_title", "label": "Panel heading", "default": "Your design is saved" },
     { "type": "text", "id": "reference_lead", "label": "Before the reference", "default": "Your reference is" },
     { "type": "text", "id": "reference_tail", "label": "After the reference", "default": ". Quote it when you talk to us." },

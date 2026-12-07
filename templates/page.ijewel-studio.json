@@ -151,6 +151,7 @@
         "reference_prefix": "EM",
         "show_saved": false,
         "saved_title": "Your saved designs",
+        "panel_section_title": "Your Saved Designs",
         "panel_title": "Your design is saved",
         "brand_image": "shopify://shop_images/logo_38f567bb-4619-4f59-a82e-1e01b8ce79cf.svg"
       }

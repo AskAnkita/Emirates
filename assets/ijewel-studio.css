@@ -811,6 +811,26 @@ a.ijw-price__text:hover {
     display: flex;
   }
 
+  /* Closing the rail. The panel sits across the foot of iJewel's option card,
+     whose side borders run on down past the panel to the bottom of the frame
+     with no bottom edge of their own in view - an open-ended box. So the panel
+     draws that edge itself: a hairline in the card's own grey under the button,
+     a touch wider than the panel so it meets both side borders, and a white
+     patch below it to the foot of the frame so the borders end there. */
+  .ijw-price:not(.ijw-price--top)::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: -3px;
+    right: -3px;
+    height: calc(var(--ijw-price-bottom, 0px) + 2px);
+    border-top: 1px solid var(--ijw-rail-edge, #dcdcdc);
+    background: var(--ijw-price-bg, #ffffff);
+    /* It hides whatever of the builder is below it, so it takes the clicks
+       too: nothing out of sight should be pressable through it. */
+    pointer-events: inherit;
+  }
+
   .ijw-poster--cover {
     width: var(--ijw-splash-stage-width, 66%);
     height: var(--ijw-splash-stage-height, 100%);

@@ -1,7 +1,9 @@
-{%- capture sizes -%}
-  {% comment %} '(min-width: 750px) 50vw, 100vw' {% endcomment %}
-  {%- render 'util-product-media-sizes-attr', block: block, section: section, settings: settings, is_single_column: is_single_column, needs_both_sizes: needs_both_sizes -%}
-{%- endcapture -%}
+{%- comment -%}
+  Card images sit in a multi-column grid. The product-gallery sizes util told phones each card was
+  100vw wide, so a 3x iPhone fetched (and decoded) the 1200px file for every card; a long infinite
+  scroll then ran Safari out of memory. Phones show two cards per row, so 50vw is the real width.
+{%- endcomment -%}
+{%- assign sizes = '(min-width: 990px) 25vw, (min-width: 750px) 33vw, 50vw' -%}
 
 {%- capture f_media_alt -%}
   {{ 'content.product_image_main' | t }}

@@ -273,6 +273,15 @@
   }
 }
 
+/* The hover image/video only shows on desktop hover (rules below). Elsewhere keep it out of the
+   layout so its lazy image never downloads and the looping video never starts. */
+@media screen and (max-width: 1024px), (hover: none) {
+  .card__media .media.media--hover-effect > img + img,
+  .card__media .media.media--hover-effect > .deferred-media {
+    display: none;
+  }
+}
+
 @media screen and (min-width: 1025px) {
   .card .media.media--hover-effect > img:only-child,
   .card-wrapper .media.media--hover-effect > img:only-child {

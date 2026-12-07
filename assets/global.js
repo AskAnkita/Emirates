@@ -3900,6 +3900,9 @@ class InfiniteScrolling extends HTMLElement {
     this.currentPage = 1;
     this.hasNextPage = true;
     this.productGrid = null;
+    this.loadObserver = null;
+    this.recycleObserver = null;
+    this.onScroll = theme.utils.rafThrottle(this.handleScroll.bind(this));
     this.init();
   }
 
@@ -3911,6 +3914,7 @@ class InfiniteScrolling extends HTMLElement {
     this.hasNextPage = parseInt(this.productGrid.dataset.totalPages) > this.currentPage;
 
     this.bindEvents();
+    this.setupImageRecycling();
   }
 
   bindEvents() {
@@ -3920,7 +3924,65 @@ class InfiniteScrolling extends HTMLElement {
       this.setupIntersectionObserver(infiniteButton);
     }
 
-    window.addEventListener('scroll', theme.utils.rafThrottle(this.handleScroll.bind(this)));
+    window.addEventListener('scroll', this.onScroll);
+  }
+
+  disconnectedCallback() {
+    // Filters re-render the grid and build a new <infinite-scrolling>: drop this one's hooks so the
+    // old grid's cards can be garbage collected.
+    window.removeEventListener('scroll', this.onScroll);
+    if (this.loadObserver) this.loadObserver.disconnect();
+    if (this.recycleObserver) this.recycleObserver.disconnect();
+  }
+
+  // Infinite scroll keeps every page's cards in the grid. Their decoded photos are what fills a
+  // phone's memory, so cards far from the screen hand their images back and get them again when
+  // the shopper scrolls near. The card itself stays, so the layout and scroll position don't move.
+  setupImageRecycling() {
+    if (!('IntersectionObserver' in window)) return;
+
+    const margin = Math.max(window.innerHeight * 3, 2000);
+    this.recycleObserver = new IntersectionObserver((entries) => {
+      // Read every height before writing any style, so the browser lays out once.
+      const heights = entries.map((entry) => (entry.isIntersecting ? 0 : entry.target.offsetHeight));
+      entries.forEach((entry, i) => {
+        if (entry.isIntersecting) this.restoreImages(entry.target);
+        else this.releaseImages(entry.target, heights[i]);
+      });
+    }, { rootMargin: `${margin}px 0px` });
+
+    this.productGrid.querySelectorAll('.product-grid__item').forEach((item) => this.recycleObserver.observe(item));
+  }
+
+  releaseImages(item, height) {
+    if (item.dataset.imagesReleased === 'true') return;
+    const images = item.querySelectorAll('img');
+    if (!images.length) return;
+
+    item.dataset.imagesReleased = 'true';
+    if (height) item.style.minHeight = `${height}px`;
+
+    images.forEach((img) => {
+      img.dataset.recycleSrcset = img.getAttribute('srcset') || '';
+      img.dataset.recycleSrc = img.getAttribute('src') || '';
+      img.removeAttribute('srcset');
+      img.setAttribute('src', InfiniteScrolling.BLANK_IMAGE);
+    });
+    item.querySelectorAll('video').forEach((video) => video.pause());
+  }
+
+  restoreImages(item) {
+    if (item.dataset.imagesReleased !== 'true') return;
+    delete item.dataset.imagesReleased;
+
+    item.querySelectorAll('img').forEach((img) => {
+      if (!('recycleSrc' in img.dataset)) return;
+      if (img.dataset.recycleSrcset) img.setAttribute('srcset', img.dataset.recycleSrcset);
+      img.setAttribute('src', img.dataset.recycleSrc);
+      delete img.dataset.recycleSrcset;
+      delete img.dataset.recycleSrc;
+    });
+    item.style.minHeight = '';
   }
 
   setupIntersectionObserver(target) {
@@ -3930,7 +3992,7 @@ class InfiniteScrolling extends HTMLElement {
       threshold: 0.1
     };
 
-    const observer = new IntersectionObserver((entries) => {
+    this.loadObserver = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         if (entry.isIntersecting && !this.isLoading && this.hasNextPage) {
           this.loadNextPage();
@@ -3938,7 +4000,7 @@ class InfiniteScrolling extends HTMLElement {
       });
     }, options);
 
-    observer.observe(target);
+    this.loadObserver.observe(target);
   }
 
   handleScroll() {
@@ -3965,7 +4027,13 @@ class InfiniteScrolling extends HTMLElement {
       const currentUrl = new URL(window.location.href);
       currentUrl.searchParams.set('page', nextPage);
 
-      const response = await fetch(currentUrl.toString());
+      // Ask Shopify for just the product grid section, not the whole page (header, menus, footer).
+      const fetchUrl = new URL(currentUrl.toString());
+      const sectionId = this.productGrid && this.productGrid.dataset.id;
+      if (sectionId) fetchUrl.searchParams.set('section_id', sectionId);
+
+      let response = await fetch(fetchUrl.toString());
+      if (!response.ok && sectionId) response = await fetch(currentUrl.toString());
       const html = await response.text();
 
       const parser = new DOMParser();
@@ -3978,6 +4046,7 @@ class InfiniteScrolling extends HTMLElement {
           const clonedProduct = product.cloneNode(true);
           clonedProduct.dataset.page = nextPage;
           this.productGrid.appendChild(clonedProduct);
+          if (this.recycleObserver) this.recycleObserver.observe(clonedProduct);
         });
 
         this.currentPage = nextPage;
@@ -4152,6 +4221,8 @@ class InfiniteScrolling extends HTMLElement {
   }
 
 }
+// 1x1 transparent GIF that stands in for a released card image.
+InfiniteScrolling.BLANK_IMAGE = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 if (!customElements.get("infinite-scrolling")) customElements.define('infinite-scrolling', InfiniteScrolling);
 
 document.addEventListener(

@@ -316,7 +316,8 @@ if (!customElements.get('ijewel-design')) {
                 axis: axis.key,
                 label: this.name(axis.key, axis.label),
                 option: chosen.key,
-                value: chosen.label || chosen.key
+                value: chosen.label || chosen.key,
+                thumb: this.pictureOf(chosen)
               };
             })
             .filter(Boolean);
@@ -348,13 +349,134 @@ if (!customElements.get('ijewel-design')) {
         return this.call('getState').then((state) => {
           return Promise.all([
             this.call('getPrice').catch(() => null),
-            this.axes().catch(() => this.legacyAxes()).catch(() => [])
-          ]).then(([price, labels]) => ({
+            this.axes().catch(() => this.legacyAxes()).catch(() => []),
+            this.snapshot()
+          ]).then(([price, labels, shot]) => ({
             title: this.dataset.title || '',
             state: typeof state === 'string' ? state : '',
             price: this.price(price),
-            labels: labels
+            labels: labels.map(({ thumb, ...label }) => label),
+            image: shot || this.optionPicture(labels)
           }));
+        });
+      }
+
+      /* ---------------------------------------------------------- the picture */
+
+      // A picture of the ring for its card. The ring is drawn inside iJewel's
+      // frame, on their origin, so the page cannot photograph it itself - the
+      // builder has to hand one over. Its bridge answers `getImage` with the
+      // rendered view as a Blob (an image file), which crosses postMessage
+      // intact and is read here into a small JPEG for the record. The other
+      // names are kept as a fallback for builds that answer differently.
+      snapshot() {
+        const names = (this.dataset.snapshotMethods || 'getImage,getScreenshot,captureScreenshot,screenshot')
+          .split(',')
+          .map((name) => name.trim())
+          .filter(Boolean);
+        const attempts = names.map((name) =>
+          this.callWithin(name, { mimeType: 'image/jpeg' }, 6000)
+            .then((answer) => this.toSource(answer))
+            .then((src) => src || Promise.reject(new Error('no image')))
+        );
+        return this.firstOf(attempts)
+          .then((src) => this.shrink(src))
+          .catch(() => '');
+      }
+
+      // A Blob or File is read into a data URL; anything else goes through
+      // pictureOf, which knows strings and the usual object shapes.
+      toSource(answer) {
+        if (typeof Blob !== 'undefined' && answer instanceof Blob) {
+          if (!answer.size || (answer.type && !/^image\//.test(answer.type))) return Promise.resolve('');
+          return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+            reader.onerror = () => resolve('');
+            reader.readAsDataURL(answer);
+          });
+        }
+        return Promise.resolve(this.pictureOf(answer));
+      }
+
+      callWithin(method, params, within) {
+        return Promise.race([
+          this.call(method, params),
+          new Promise((resolve, reject) => setTimeout(() => reject(new Error(method + ' timed out')), within))
+        ]);
+      }
+
+      // Resolves with the first attempt that succeeds, rejects once all fail.
+      firstOf(attempts) {
+        return new Promise((resolve, reject) => {
+          let left = attempts.length;
+          if (!left) reject(new Error('none'));
+          attempts.forEach((attempt) =>
+            attempt.then(resolve, () => {
+              left -= 1;
+              if (!left) reject(new Error('none'));
+            })
+          );
+        });
+      }
+
+      // An image out of whatever shape an answer comes in: a data URL or link
+      // as a bare string, or one under the usual names on an object.
+      pictureOf(answer) {
+        const looks = (value) =>
+          typeof value === 'string' && (/^data:image\//.test(value) || /^(https?:)?\/\/\S+$/.test(value)) ? value : '';
+        if (!answer) return '';
+        if (typeof answer === 'string') return looks(answer);
+        if (typeof answer !== 'object') return '';
+        const keys = ['dataUrl', 'dataURL', 'image', 'src', 'url', 'thumbnail', 'thumb', 'preview', 'icon', 'img'];
+        for (const key of keys) {
+          const found = looks(answer[key]);
+          if (found) return found;
+        }
+        return '';
+      }
+
+      // No render from the builder: the thumbnail of the most telling choice
+      // the builder showed for it - the setting first, then the shape.
+      optionPicture(labels) {
+        const order = ['head', 'setting', 'style', 'shape', 'shank'];
+        const withThumb = (labels || []).filter((label) => label && label.thumb);
+        if (!withThumb.length) return '';
+        const rank = (label) => {
+          const name = String(label.axis || label.label || '').toLowerCase();
+          const at = order.findIndex((word) => name.indexOf(word) !== -1);
+          return at === -1 ? order.length : at;
+        };
+        withThumb.sort((a, b) => rank(a) - rank(b));
+        return withThumb[0].thumb;
+      }
+
+      // A render can be a full-size screenshot; the card shows it at 120px.
+      // Shrunk to a small JPEG so a dozen designs still fit in local storage.
+      // A link (not a data URL) is kept as it is: another origin's picture
+      // cannot be read back off a canvas, and a link is small anyway.
+      shrink(src) {
+        if (!/^data:image\//.test(src)) return Promise.resolve(src);
+        return new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            try {
+              const edge = 320;
+              const scale = Math.min(1, edge / Math.max(img.naturalWidth, img.naturalHeight));
+              const canvas = document.createElement('canvas');
+              canvas.width = Math.round(img.naturalWidth * scale);
+              canvas.height = Math.round(img.naturalHeight * scale);
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, canvas.width, canvas.height);
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              resolve(canvas.toDataURL('image/jpeg', 0.82));
+            } catch (error) {
+              resolve(src.length < 200000 ? src : '');
+            }
+          };
+          img.onerror = () => resolve('');
+          img.src = src;
         });
       }
 
@@ -685,6 +807,23 @@ if (!customElements.get('ijewel-design')) {
           const saved = row.saved ? new Date(row.saved) : null;
           date.textContent =
             saved && !isNaN(saved) ? saved.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+        }
+
+        const media = card.querySelector('[data-card-media]');
+        if (media) {
+          const src = row.image || this.dataset.cardFallback || '';
+          const img = media.querySelector('img');
+          if (src && img) {
+            img.src = src;
+            img.alt = window.edenDesignStore.summary(row) || '';
+            img.hidden = false;
+            img.addEventListener('error', () => {
+              img.hidden = true;
+              media.classList.add('is-empty');
+            });
+          } else {
+            media.classList.add('is-empty');
+          }
         }
 
         const specs = card.querySelector('[data-card-specs]');

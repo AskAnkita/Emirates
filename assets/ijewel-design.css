@@ -88,6 +88,27 @@ ijewel-design[data-busy='true'] .ijd-actions {
 
 /* ----------------------------------------------------------------- the panel */
 
+/* The one title over the saved designs, outside the box. Its type comes from the
+   theme's h1 preset (class "h1" on the heading), the same as the site's
+   "Recently viewed products" titles; only the placement is set here. It hides
+   with the box: no saved design, no title. */
+.ijd-panel-heading {
+  margin: var(--ijd-panel-gap, 32px) 0 0;
+  text-align: center;
+}
+
+.ijd-panel-heading__title {
+  margin: 0;
+}
+
+.ijd-panel-heading:has(+ .ijd-panel[hidden]) {
+  display: none;
+}
+
+.ijd-panel-heading + .ijd-panel {
+  margin-top: var(--ijd-panel-heading-gap, 24px);
+}
+
 /* The saved-design card. Held to the page's content width (not edge to edge),
    with a dark-green band carrying the tick, heading and reference, and a white
    body with the choices and the three actions. */
@@ -102,49 +123,6 @@ ijewel-design[data-busy='true'] .ijd-actions {
 
 .ijd-panel:focus {
   outline: none;
-}
-
-.ijd-panel__head {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  flex-wrap: wrap;
-  padding: var(--ijd-pad) var(--ijd-pad) calc(var(--ijd-pad) * 0.6);
-  border-bottom: 1px solid rgba(23, 23, 20, 0.08);
-}
-
-.ijd-panel__badge {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1px solid var(--ijd-green);
-  color: var(--ijd-green);
-}
-
-.ijd-panel__intro {
-  flex: 1 1 240px;
-  min-width: 0;
-}
-
-.ijd-panel__title {
-  margin: 0;
-  color: var(--ijd-ink);
-  font-family: var(--font-heading--family);
-  font-size: var(--ijd-panel-title-size, 2.2rem);
-  font-weight: 400;
-  letter-spacing: 0.01em;
-  line-height: 1.2;
-}
-
-.ijd-panel__reference {
-  margin: 4px 0 0;
-  color: var(--ijd-muted);
-  font-size: 1.3rem;
-  line-height: 1.5;
 }
 
 .ijd-panel__ref {
@@ -291,7 +269,7 @@ ijewel-design[data-busy='true'] .ijd-actions {
 
 .ijd-card {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   gap: clamp(16px, 2.4vw, 32px);
   align-items: center;
   padding: calc(var(--ijd-pad) * 0.7) var(--ijd-pad);
@@ -321,31 +299,65 @@ ijewel-design[data-busy='true'] .ijd-actions {
   }
 }
 
-.ijd-card__top {
+/* The ring's picture on the left, with its reference (SKU) and the day it was
+   saved underneath. With no picture, a quiet ring icon holds the square. */
+.ijd-card__aside {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 12px;
-  margin: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: var(--ijd-card-image, 120px);
+  text-align: center;
 }
 
-.ijd-card__ref-label {
-  color: var(--ijd-muted);
-  font-size: 1.05rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+.ijd-card__media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  margin-bottom: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(23, 23, 20, 0.1);
+  background: #f6f5f2;
+}
+
+.ijd-card__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ijd-card__media img[hidden] {
+  display: none;
+}
+
+.ijd-card__placeholder {
+  display: none;
+  position: absolute;
+  inset: 22%;
+  width: 56%;
+  height: 56%;
+  color: rgba(23, 23, 20, 0.35);
+}
+
+.ijd-card__media.is-empty .ijd-card__placeholder {
+  display: block;
 }
 
 .ijd-card__ref {
+  margin: 0;
   color: var(--ijd-green);
-  font-size: 1.6rem;
+  font-size: 1.25rem;
   font-weight: 500;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
+  line-height: 1.3;
 }
 
 .ijd-card__date {
+  margin: 0;
   color: var(--ijd-muted);
-  font-size: 1.2rem;
+  font-size: 1.1rem;
+  line-height: 1.3;
 }
 
 /* The choices sit in the card's own column, so the panel's padding is not
@@ -361,6 +373,29 @@ ijewel-design[data-busy='true'] .ijd-actions {
 
 .ijd-card .ijd-specs dd {
   font-size: 1.4rem;
+}
+
+/* On a card each choice reads as one line, "Shape : Round", two columns wide. */
+.ijd-card .ijd-card__specs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 32px;
+}
+
+.ijd-card .ijd-spec {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 8px;
+  padding: 7px 0;
+  border-bottom: 1px solid rgba(23, 23, 20, 0.06);
+}
+
+.ijd-card .ijd-specs dt {
+  margin: 0;
+}
+
+.ijd-card .ijd-specs dt::after {
+  content: ' :';
 }
 
 .ijd-card__actions {
@@ -427,17 +462,18 @@ ijewel-design[data-busy='true'] .ijd-actions {
   padding: 0;
 }
 
-@media screen and (min-width: 750px) and (max-width: 1099px) {
-  .ijd-card .ijd-card__specs {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
+
 
 /* A phone: the details, then the actions in a full-width row underneath. */
 @media screen and (max-width: 749px) {
   .ijd-card {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: start;
+    --ijd-card-image: 96px;
+  }
+
+  .ijd-card .ijd-card__specs {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .ijd-card__actions {
